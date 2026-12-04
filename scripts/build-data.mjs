@@ -1,6 +1,6 @@
 // Builds data/releases.json: this week's new releases, ranked.
 //
-//   Spine   ListenBrainz "fresh releases" (every real release in the last 14 days)
+//   Spine   ListenBrainz "fresh releases" (every real release in the last 90 days)
 //   Charts  Apple Music + Deezer top albums   -> marks what people are actually playing
 //   Press   Pitchfork, Stereogum, NME, ...    -> marks what critics are covering
 //
@@ -79,7 +79,7 @@ const isJunk = r => JUNK_TITLE.test(r.title) || JUNK_ARTIST.test(r.artist.trim()
 
 // ── 1. ListenBrainz: the spine ───────────────────────────────────────────────
 async function fetchFresh() {
-  const d = await get('https://api.listenbrainz.org/1/explore/fresh-releases/?days=14&sort=release_date');
+  const d = await get('https://api.listenbrainz.org/1/explore/fresh-releases/?days=90&sort=release_date');
   const seen = new Set();
   const out = [];
   for (const x of d.payload.releases) {
@@ -205,6 +205,19 @@ if (!fresh.length) {
 
 const byKey = new Map(fresh.map(r => [key(r.artist, r.title), r]));
 
+// History: charts and press feeds only show the last week or two, so a release from
+// October would lose its badges. Carry rank and press forward from the previous run.
+let prev = [];
+try { prev = JSON.parse(await readFile(OUT, 'utf8')).releases || []; } catch {}
+for (const p of prev) {
+  const r = byKey.get(key(p.artist, p.title));
+  if (!r) continue;
+  if (p.rank && (!r.rank || p.rank < r.rank)) r.rank = p.rank;
+  for (const x of p.press || []) if (!r.press.some(y => y.outlet === x.outlet)) r.press.push(x);
+  if (!r.genre && p.genre) r.genre = p.genre;
+  if (!r.img && p.img) r.img = p.img;
+}
+
 // Chart ranks
 const applyRank = (c, name) => {
   let r = byKey.get(key(c.artist, c.title));
@@ -242,6 +255,7 @@ const out = [];
 for (const r of byKey.values()) {
   if (isJunk(r)) continue;
   const age = (NOW - Date.parse(r.dateRaw)) / DAY;
+  if (age < -1) continue;            // announced but not out yet
   r.isNew = age <= 7;
   r.reissue = REISSUE.test(r.title);
   const outlets = r.press.length;
@@ -258,18 +272,32 @@ for (const r of byKey.values()) {
   out.push(r);
 }
 out.sort((a, b) => b.buzz - a.buzz || b.dateRaw.localeCompare(a.dateRaw));
-const releases = out.slice(0, 500);
+// Keep the best of every week instead of one global top list, which would be all this
+// week's releases. The last two weeks get a bigger share because that's the default view.
+const byWeek = new Map();
+for (const r of out) {
+  const w = Math.max(0, Math.floor((NOW - Date.parse(r.dateRaw)) / (7 * DAY)));
+  if (!byWeek.has(w)) byWeek.set(w, []);
+  byWeek.get(w).push(r);                       // `out` is already sorted by buzz
+}
+const kept = [];
+for (const [w, list] of byWeek) kept.push(...list.slice(0, w < 2 ? 250 : 110));
+kept.sort((a, b) => b.buzz - a.buzz || b.dateRaw.localeCompare(a.dateRaw));
+const releases = kept.map(({ sources, listens, srcCount, ...r }) => ({ ...r, artistIds: (r.artistIds || []).slice(0, 3) }));
 
 // ── genre enrichment ─────────────────────────────────────────────────────────
 // Only ~7% of releases arrive with a tag. For the ones we keep, ask MusicBrainz for the
 // first artist's genres. 1 request/second is the rule, so results are cached in
-// data/artist-genres.json and each run only looks up new artists (max 300).
+// data/artist-genres.json and each run only looks up new artists (max 400).
 let gcache = {};
 try { gcache = JSON.parse(await readFile(GENRE_CACHE, 'utf8')); } catch {}
 const need = [...new Set(releases.filter(r => !r.genre && r.artistIds?.[0]).map(r => r.artistIds[0]))]
-  .filter(id => !(id in gcache)).slice(0, 300);
+  .filter(id => !(id in gcache)).slice(0, 400);
 let looked = 0;
+const BUDGET_MS = 4 * 60 * 1000;   // MusicBrainz is sometimes overloaded; never let this step run long
+const started = Date.now();
 for (const id of need) {
+  if (Date.now() - started > BUDGET_MS) { console.warn('genre lookups: time budget reached, will continue next run'); break; }
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const d = await get(`https://musicbrainz.org/ws/2/artist/${id}?inc=genres+tags&fmt=json`);
@@ -298,7 +326,7 @@ const payload = {
 await mkdir(dirname(OUT), { recursive: true });
 await writeFile(OUT, JSON.stringify(payload));
 
-console.log(`Wrote ${releases.length} of ${out.length} releases`);
+console.log(`Wrote ${releases.length} of ${out.length} releases across ${byWeek.size} weeks`);
 console.log(`  genres: ${releases.filter(r => r.genre).length} (looked up ${looked} artists)`);
 console.log(`  charting: ${releases.filter(r => r.rank).length}   in press: ${releases.filter(r => r.press.length).length}   with art: ${releases.filter(r => r.img).length}`);
 for (const [k, v] of Object.entries(status)) console.log(`  ${v.ok ? 'ok ' : 'FAIL'} ${k}${v.ok ? ' ' + (v.count ?? '') : ' ' + v.error}`);

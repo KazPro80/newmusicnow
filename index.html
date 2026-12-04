@@ -828,7 +828,7 @@ footer b{color:var(--ink);}
       <section class="hero">
         <div class="hero-l">
           <h1>New this week</h1>
-          <p class="lede" id="hero-lede">Every release from the last two weeks. The ones that are charting or getting reviewed come first.</p>
+          <p class="lede" id="hero-lede">The last two weeks of releases by default, with the ones charting or getting reviewed first. Use Released in the sidebar to go back as far as 90 days.</p>
           <div class="meta">
             <span id="hero-date"></span>
             <span id="hero-updated"></span>
@@ -972,7 +972,7 @@ footer b{color:var(--ink);}
   <div class="modal">
     <button class="m-close" onclick="closeOv('ov-artists')">✕</button>
     <div class="m-title">Follow an artist</div>
-    <div class="m-sub">Search by name. New releases by artists you follow get flagged on this page. (You can also tap Follow on any release.)</div>
+    <div class="m-sub">Search by name. Their recent releases show up on the Artists tab, and new ones are flagged here. You can also tap Follow on any release.</div>
     <div class="fg" style="margin-bottom:8px">
       <input class="fi" id="artist-q" placeholder="Search artists…" oninput="debouncedArtistSearch(this.value)" autocomplete="off">
     </div>
@@ -986,6 +986,7 @@ footer b{color:var(--ink);}
 <script>
 // ─── STATE ────────────────────────────────────────────────────────────────────
 let releases = [];
+let extra = [];          // releases by followed artists that aren't in the main list
 const safeJSON = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); } catch { return fallback; } };
 let myArtists = safeJSON('wl_artists', []);
 let library   = safeJSON('wl_library', []);
@@ -1011,11 +1012,13 @@ function relDate(iso){
   if(!iso) return '';
   const d=new Date(iso+'T00:00:00'), now=new Date();
   const diff=Math.round((now-d)/864e5);
+  if(diff===-1) return 'Tomorrow';
+  if(diff<-1) return `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]} ${d.getDate()}`;
   if(diff===0) return 'Today';
   if(diff===1) return 'Yesterday';
   if(diff<=6) return `${diff}d ago`;
   const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return `${M[d.getMonth()]} ${d.getDate()}`;
+  return `${M[d.getMonth()]} ${d.getDate()}${diff>180?`, ${d.getFullYear()}`:''}`;
 }
 
 // ─── DATA FILE ────────────────────────────────────────────────────────────────
@@ -1052,6 +1055,15 @@ function bucketGenre(tag){ const t=String(tag||'').toLowerCase(); for(const [n,r
 function daysAgo(r){ return r.dateRaw ? Math.floor((Date.now() - new Date(r.dateRaw+'T00:00:00')) / 864e5) : 0; }
 const hasPress = r => !!(r.press && r.press.length);
 
+// Everything we can show: the main list plus followed artists' own releases.
+const relKey = r => norm(r.artist)+'|'+norm(r.title);
+function pool(){
+  if(!extra.length) return releases;
+  const keys = new Set(releases.map(relKey));
+  return [...releases, ...extra.filter(x=>!keys.has(relKey(x)))];
+}
+const findRelease = id => releases.find(r=>r.id===id) || extra.find(r=>r.id===id) || library.find(r=>r.id===id);
+
 // Followed artists: match on MusicBrainz ID when we have it, name otherwise.
 let _fs = null;
 function followSets(){
@@ -1061,7 +1073,11 @@ function followSets(){
 function isFollowed(r){
   if(!myArtists.length) return false;
   const f = followSets();
-  return (r.artistIds||[]).some(id=>f.ids.has(id)) || f.names.has(norm(r.artist));
+  if((r.artistIds||[]).some(id=>f.ids.has(id))) return true;
+  const n = norm(r.artist);
+  if(f.names.has(n)) return true;
+  // "Artist A & Artist B" credits: match a followed name inside the credit (4+ letters so "Air" can't hit "Fairground")
+  return [...f.names].some(name => name.length>=4 && (' '+n+' ').includes(' '+name+' '));
 }
 
 // ─── WHY IT'S HERE ───────────────────────────────────────────────────────────
@@ -1191,6 +1207,7 @@ async function loadBrowse(force=false){
     updateCounts();
     refresh();
     renderAlert();
+    refreshExtra();
 
     const gen = new Date(data.generated);
     $('hero-updated').textContent = `Data from ${gen.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;
@@ -1221,7 +1238,7 @@ const LENSES = [
   ['following','From artists you follow',   r=>isFollowed(r)],
 ];
 const TYPES = [['all','All'],['Album','Albums'],['EP','EPs'],['Single','Singles'],['Reissue','Reissues']];
-const DAYS  = [[14,'Last 14 days'],[7,'Last 7 days']];
+const DAYS  = [[14,'Last 14 days'],[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days']];
 const labelOf = (list,k) => (list.find(x=>x[0]===k)||[])[1] || k;
 const isDefault = () => Object.keys(DEFAULT_VIEW).every(k => view[k] === DEFAULT_VIEW[k]);
 
@@ -1241,7 +1258,8 @@ function passes(r, skip){
 function filterPanelHTML(){
   const opt = (f,v,label,n,on) =>
     `<button class="opt${on?' on':''}${n===0&&!on?' zero':''}" data-f="${f}" data-v="${esc(v)}"><span>${esc(label)}</span><span class="n">${n}</span></button>`;
-  const count = (skip, test) => releases.filter(r=>passes(r,skip) && test(r)).length;
+  const P = pool();
+  const count = (skip, test) => P.filter(r=>passes(r,skip) && test(r)).length;
 
   let h = `<button class="reset-btn" data-reset ${isDefault()?'disabled':''}>Show everything</button>`;
 
@@ -1257,12 +1275,12 @@ function filterPanelHTML(){
   h += `</div>`;
 
   const map = {};
-  releases.forEach(r=>{ if(r.genre && passes(r,'genre')) map[r.genre] = (map[r.genre]||0)+1; });
+  P.forEach(r=>{ if(r.genre && passes(r,'genre')) map[r.genre] = (map[r.genre]||0)+1; });
   const genres = Object.entries(map).sort((a,b)=>b[1]-a[1]);
   if(view.genre!=='all' && !map[view.genre]) genres.push([view.genre,0]);
-  const known = releases.filter(r=>r.genre).length;
+  const known = P.filter(r=>r.genre).length;
   h += `<div class="sb-h">Genre</div><div class="opt-list">` + genres.map(([g,n])=>opt('genre',g,g,n,view.genre===g)).join('') + `</div>`;
-  h += `<div class="fnote">Only ${known} of ${releases.length} releases have a genre so far. The rest show up under Everything.</div>`;
+  h += `<div class="fnote">Only ${known} of ${P.length} releases have a genre so far. The rest show up under Everything.</div>`;
   return h;
 }
 
@@ -1281,9 +1299,10 @@ function renderActiveBar(){
   if(view.genre!=='all') chips.push(['genre', view.genre]);
   if(view.q)             chips.push(['q', `"${view.q}"`]);
   if(!chips.length){ el.style.display='none'; el.innerHTML=''; return; }
-  const n = releases.filter(r=>passes(r)).length;
+  const P = pool();
+  const n = P.filter(r=>passes(r)).length;
   el.style.display = 'flex';
-  el.innerHTML = `<span class="ab-count">${n} of ${releases.length}</span>`
+  el.innerHTML = `<span class="ab-count">${n} of ${P.length}</span>`
     + chips.map(([k,t])=>`<button class="chip" data-clear="${k}" title="Remove this filter">${esc(t)} <i>×</i></button>`).join('')
     + `<button class="ab-reset" data-reset>Show everything</button>`;
 }
@@ -1339,7 +1358,7 @@ function sortReleases(list){
 }
 
 function renderBrowse(){
-  const filtered = sortReleases(releases.filter(r=>passes(r)));
+  const filtered = sortReleases(pool().filter(r=>passes(r)));
   const wallSec = $('wall-section');
   const listEl  = $('list-body');
   const sortMode = $('sort-sel')?.value || 'buzz';
@@ -1361,7 +1380,7 @@ function renderBrowse(){
   const showWall = isDefault() && sortMode==='buzz';
   let wall = [];
   if(showWall){
-    const pins = loadWall().map(id=>releases.find(r=>r.id===id)).filter(Boolean);
+    const pins = loadWall().map(id=>findRelease(id)).filter(Boolean);
     const pinIds = new Set(pins.map(r=>r.id));
     const auto = filtered.filter(r=>!pinIds.has(r.id) && r.type!=='Single' && !r.reissue && r.img && (r.rank||hasPress(r))).slice(0, 3-pins.length);
     wall = [...pins.map(r=>[r,true]), ...auto.map(r=>[r,false])].slice(0,3);
@@ -1412,7 +1431,7 @@ function updateCounts(){
 
 // ─── LIBRARY ──────────────────────────────────────────────────────────────────
 function toggleLib(id, btn){
-  const rel = releases.find(r=>r.id===id) || library.find(r=>r.id===id);
+  const rel = findRelease(id);
   if(!rel) return;
   const i = library.findIndex(x=>x.id===id);
   if(i === -1){ library.push(rel); toast(`Saved <b>${rel.title}</b>`); }
@@ -1442,7 +1461,8 @@ function renderLibrary(){
 // "Alert" here means: releases by followed artists that you haven't been shown yet.
 // They surface on the next visit as a banner, a badge on Artists, and a lens in the sidebar.
 const SEEN_KEY = 'wl_seen';
-const followedHits = () => releases.filter(isFollowed);
+const followedAll  = () => pool().filter(isFollowed);
+const followedHits = () => followedAll().filter(r=>daysAgo(r)<=30);   // alerts only cover the last 30 days
 function unseenHits(){
   if(!myArtists.length) return [];
   const seen = new Set(safeJSON(SEEN_KEY, []));
@@ -1488,13 +1508,14 @@ function followArtist(a){
 }
 function unfollowArtist(name){
   myArtists = myArtists.filter(a => a.name !== name);
+  extra = extra.filter(r => myArtists.some(a=>norm(a.name)===norm(r.artist)));
   saveArtists();
   if(view.lens==='following' && !myArtists.length) view.lens = 'all';
   renderActiveBar();
   refreshViews();
 }
 function toggleFollowRelease(id){
-  const rel = releases.find(r=>r.id===id) || library.find(r=>r.id===id);
+  const rel = findRelease(id);
   if(!rel) return;
   if(isFollowed(rel)){
     const f = followSets();
@@ -1506,6 +1527,7 @@ function toggleFollowRelease(id){
     toast(`Following <b>${esc(rel.artist)}</b>`);
     markSeen();   // you're looking at it right now
     refreshViews();
+    refreshExtra().then(markSeen);
   }
 }
 
@@ -1526,12 +1548,15 @@ function renderArtists(){
   let h = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;">';
   myArtists.forEach(a=>{
     const [g1,g2] = palFor(a.name);
-    const n = releases.filter(r => isFollowed(r) && ((r.artistIds||[]).includes(a.mbid) || norm(r.artist)===norm(a.name))).length;
+    const mine = pool().filter(r => (a.mbid && (r.artistIds||[]).includes(a.mbid)) || norm(r.artist)===norm(a.name)).sort((x,y)=>(y.dateRaw||'').localeCompare(x.dateRaw||''));
+    const n = mine.filter(r => daysAgo(r)<=30).length;
+    const latest = mine[0];
     h += `<div style="display:flex;gap:14px;align-items:center;padding:14px;border:1px solid ${n?'var(--terra)':'var(--rule)'};border-radius:8px;background:var(--paper-2);">
       <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,${g1},${g2});display:flex;align-items:center;justify-content:center;font-family:'Roboto Slab',serif;font-weight:900;color:rgba(255,255,255,0.7);font-size:16px;flex-shrink:0;">${inits(a.name)}</div>
       <div style="flex:1;min-width:0;">
         <div style="font-family:'Roboto Slab',serif;font-weight:700;font-size:14px;color:var(--ink);">${esc(a.name)}</div>
-        <div style="font-family:'Courier Prime',monospace;font-size:10px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.05em;margin-top:2px;">${a.genre?esc(a.genre)+' · ':''}${n?`<b style="color:var(--terra)">${n} new</b>`:'nothing new'}</div>
+        <div style="font-family:'Courier Prime',monospace;font-size:10px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.05em;margin-top:2px;">${a.genre?esc(a.genre)+' · ':''}${n?`<b style="color:var(--terra)">${n} in the last 30 days</b>`:'nothing in 30 days'}</div>
+        ${latest?`<div style="font-family:'Roboto Slab',serif;font-size:12px;color:var(--ink-soft);margin-top:4px;line-height:1.35;">Latest: ${esc(latest.title)}, ${esc(latest.date||latest.dateRaw)}</div>`:''}
       </div>
       <button class="follow-link on" style="margin:0" onclick="unfollowArtist('${esc(a.name).replace(/'/g,"\\'")}')">Unfollow</button>
     </div>`;
@@ -1540,52 +1565,108 @@ function renderArtists(){
   h += '</div>';
   el.innerHTML = h;
 
-  const rels = sortReleases(followedHits());
+  const rels = sortReleases(followedAll().filter(r=>daysAgo(r)<=90));
   const sec = $('artist-rel-sec');
+  $('artist-rel-sec').querySelector('.ttl').textContent = 'From artists you follow, last 90 days';
   if(rels.length){ sec.style.display = 'block'; $('artist-rel-grid').innerHTML = rels.map(rowCard).join(''); }
   else sec.style.display = 'none';
 }
 
-// ─── ARTIST SEARCH (MusicBrainz) ─────────────────────────────────────────────
+// ─── ARTIST SEARCH + RELEASES (Apple's public search API) ────────────────────
+// Works from a browser with no key. MusicBrainz was flaky ("server busy") and the page
+// read that as "no artists found", so search now uses Apple and says so when it fails.
+async function itunes(path){
+  const r = await fetch('https://itunes.apple.com' + path);
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function searchArtists(q){
+  const d = await itunes(`/search?term=${encodeURIComponent(q)}&entity=musicArtist&limit=8`);
+  return (d.results||[]).map(x=>({ name:x.artistName, appleId:x.artistId, rawGenre:x.primaryGenreName||'', genre:bucketGenre(x.primaryGenreName) }));
+}
+function toRelease(x){
+  const raw = x.collectionName || '';
+  let title = raw, type = 'Album';
+  if(/\s-\s*single$/i.test(raw)){ title = raw.replace(/\s*-\s*single$/i,''); type = 'Single'; }
+  else if(/\s-\s*ep$/i.test(raw)){ title = raw.replace(/\s*-\s*ep$/i,''); type = 'EP'; }
+  const dateRaw = (x.releaseDate||'').slice(0,10);
+  return { id:'it-'+x.collectionId, title, artist:x.artistName, type, dateRaw, date:relDate(dateRaw),
+    genre:bucketGenre(x.primaryGenreName), img:(x.artworkUrl100||'').replace('100x100bb','600x600bb'),
+    url:x.collectionViewUrl, artistIds:[], press:[], rank:null, buzz:0,
+    isNew: daysAgo({dateRaw})<=7, reissue:/deluxe|anniversary|remaster|expanded|reissue/i.test(title) };
+}
+let artistCache = safeJSON('wl_art_cache', {});
+async function artistReleases(a){
+  if(!a.appleId){
+    try{
+      const m = (await searchArtists(a.name)).find(h=>norm(h.name)===norm(a.name));
+      if(m){ a.appleId = m.appleId; if(!a.genre) a.genre = m.genre; localStorage.setItem('wl_artists', JSON.stringify(myArtists)); }
+    } catch {}
+  }
+  if(!a.appleId) return [];
+  const c = artistCache[a.appleId];
+  if(c && Date.now()-c.ts < 12*36e5) return c.items;
+  const d = await itunes(`/lookup?id=${a.appleId}&entity=album&limit=50`);
+  const items = (d.results||[]).filter(x=>x.wrapperType==='collection')
+    .map(toRelease).sort((x,y)=>y.dateRaw.localeCompare(x.dateRaw)).slice(0,25);
+  artistCache[a.appleId] = { ts:Date.now(), items };
+  try{ localStorage.setItem('wl_art_cache', JSON.stringify(artistCache)); } catch {}
+  return items;
+}
+// Pull each followed artist's own recent records, so alerts and the Artists tab don't
+// depend on them being in the main list.
+async function refreshExtra(){
+  const all = [];
+  for(const a of myArtists){
+    try{ all.push(...await artistReleases(a)); } catch {}
+  }
+  extra = all;
+  updateCounts(); renderAlert(); renderFilters(); renderActiveBar();
+  if(activeTab==='myartists') renderArtists();
+  else if(activeTab==='browse') renderBrowse();
+}
+
 let aTimer = null;
 let currentSearchResults = [];
 function debouncedArtistSearch(q){
   clearTimeout(aTimer);
   if(!q.trim()){ $('artist-results').innerHTML = ''; return; }
-  aTimer = setTimeout(()=>runArtistSearch(q), 400);
+  aTimer = setTimeout(()=>runArtistSearch(q), 350);
 }
 async function runArtistSearch(q){
   const el = $('artist-results');
   el.innerHTML = `<div class="lr"><span class="spin"></span> Searching…</div>`;
-  const results = await mbSearchArtist(q);
-  const fresh = results.filter(a => !myArtists.some(m => m.mbid === a.mbid));
+  let results;
+  try{ results = await searchArtists(q); }
+  catch { el.innerHTML = `<div style="padding:14px;font-family:'Roboto Slab',serif;font-size:13px;color:var(--terra);">Search didn't go through. Check your connection and try again.</div>`; return; }
+  const fresh = results.filter(a => !myArtists.some(m => m.appleId===a.appleId || norm(m.name)===norm(a.name)));
   if(!fresh.length){
-    el.innerHTML = `<div style="padding:14px;font-family:'Roboto Slab',serif;font-size:13px;color:var(--ink-soft);">${results.length?'You already follow all of these.':'No artists found.'}</div>`;
+    el.innerHTML = `<div style="padding:14px;font-family:'Roboto Slab',serif;font-size:13px;color:var(--ink-soft);">${results.length?'You already follow all of these.':`No artists found for "${esc(q)}". Check the spelling.`}</div>`;
     return;
   }
   currentSearchResults = fresh;
   el.innerHTML = fresh.map(a=>{
     const [g1,g2] = palFor(a.name);
-    const meta = [a.type, a.area, a.disambiguation].filter(Boolean).join(' · ');
-    const top = a.tags[0] || '';
     return `<div class="sr-item">
       <div class="sr-av" style="background:linear-gradient(135deg,${g1},${g2})">${inits(a.name)}</div>
       <div style="min-width:0;flex:1">
         <div class="sr-name">${esc(a.name)}</div>
-        <div class="sr-meta">${esc(meta)}${top?` · ${esc(top)}`:''}</div>
+        <div class="sr-meta">${esc(a.rawGenre||'Artist')}</div>
       </div>
-      <button class="sr-add" onclick="followFromSearch('${esc(a.mbid)}')">Follow</button>
+      <button class="sr-add" onclick="followFromSearch('${a.appleId}')">Follow</button>
     </div>`;
   }).join('');
 }
-function followFromSearch(mbid){
-  const a = currentSearchResults.find(x => x.mbid === mbid);
+async function followFromSearch(appleId){
+  const a = currentSearchResults.find(x => String(x.appleId) === String(appleId));
   if(!a) return;
-  followArtist({ name:a.name, mbid:a.mbid, genre: a.tags.map(bucketGenre).find(Boolean) || null });
+  followArtist({ name:a.name, mbid:null, appleId:a.appleId, genre:a.genre });
   toast(`Following <b>${esc(a.name)}</b>`);
   $('artist-results').innerHTML = ''; $('artist-q').value = '';
   closeOv('ov-artists');
-  refreshViews();
+  gotoTab('myartists');
+  await refreshExtra();
+  markSeen();   // you're about to look at their releases
 }
 
 // ─── FOR YOU ─────────────────────────────────────────────────────────────────
@@ -1598,7 +1679,7 @@ function toggleInterest(g){
 }
 function renderForYou(){
   const counts = {};
-  releases.forEach(r=>{ if(r.genre && !r.reissue) counts[r.genre] = (counts[r.genre]||0)+1; });
+  pool().forEach(r=>{ if(r.genre && !r.reissue) counts[r.genre] = (counts[r.genre]||0)+1; });
   const all = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
   $('interest-chips').innerHTML = all.map(([g,n])=>
     `<span class="tag${interests.includes(g)?' on-int':''}" onclick="toggleInterest('${esc(g).replace(/'/g,"\\'")}')">${esc(g)} <span style="opacity:0.6;margin-left:3px">${n}</span></span>`).join('')
@@ -1607,36 +1688,20 @@ function renderForYou(){
   const fromArtists = {};   // genre -> first followed artist with it
   myArtists.forEach(a=>{ if(a.genre && !fromArtists[a.genre]) fromArtists[a.genre] = a.name; });
   const wanted = new Set([...interests, ...Object.keys(fromArtists)]);
-  const known = releases.filter(r=>r.genre).length;
-  $('fy-note').textContent = `Genre is only known for ${known} of ${releases.length} releases, so this list is shorter than the full week. Releases by artists you follow are on the Artists tab.`;
+  const known = pool().filter(r=>r.genre).length;
+  $('fy-note').textContent = `Genre is only known for ${known} of ${pool().length} releases, so this list is shorter than the full week. Releases by artists you follow are on the Artists tab.`;
 
   const el = $('recs-body');
   if(!wanted.size){
     el.innerHTML = `<div class="empty"><div class="e-title">Pick a few genres</div><div class="e-sub">Tick the genres above. Following artists also adds their genres here.</div></div>`;
     return;
   }
-  const picks = sortReleases(releases.filter(r=>r.genre && wanted.has(r.genre) && !isFollowed(r) && !r.reissue && daysAgo(r)<=14))
+  const picks = sortReleases(pool().filter(r=>r.genre && wanted.has(r.genre) && !isFollowed(r) && !r.reissue && daysAgo(r)<=14))
     .slice(0, 30)
     .map(r => ({ ...r, blurb: interests.includes(r.genre) ? `Because you picked ${r.genre}` : `Because you follow ${fromArtists[r.genre]} (${r.genre})` }));
   el.innerHTML = picks.length
     ? `<div class="list">${picks.map(rowCard).join('')}</div>`
     : `<div class="empty"><div class="e-title">Nothing yet for those genres</div><div class="e-sub">Try adding another genre, or check back after the next update.</div></div>`;
-}
-
-// ─── MUSICBRAINZ (artist search only) ────────────────────────────────────────
-let mbQueue = Promise.resolve();
-function mbFetch(url){
-  return new Promise(resolve=>{
-    mbQueue = mbQueue.then(()=>new Promise(r=>setTimeout(r,1100))).then(async ()=>{
-      try{ const res = await fetch(url, { headers:{ 'Accept':'application/json' } }); resolve(await res.json()); }
-      catch { resolve(null); }
-    });
-  });
-}
-async function mbSearchArtist(q){
-  const data = await mbFetch(`https://musicbrainz.org/ws/2/artist?query=${encodeURIComponent('artist:"'+q.replace(/"/g,'')+'"')}&fmt=json&limit=10`);
-  if(!data || !data.artists) return [];
-  return data.artists.map(a=>({ name:a.name, mbid:a.id, type:a.type, area:a.area?.name, disambiguation:a.disambiguation, tags:(a.tags||[]).map(t=>t.name) }));
 }
 
 // ─── EDITOR'S NOTE ───────────────────────────────────────────────────────────
