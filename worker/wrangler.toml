@@ -1,0 +1,20 @@
+name = "kazpicks-alerts"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Create the namespace once with:  npx wrangler kv namespace create ALERTS
+# then paste the id it prints below.
+[[kv_namespaces]]
+binding = "ALERTS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+# Where the site lives. The Worker only accepts sign-ups from these origins.
+SITE_URL = "https://kazpro80.github.io/newmusicnow/"
+ALLOWED_ORIGINS = "https://kazpro80.github.io"
+# Until you own a domain this only delivers to your own Resend account email.
+FROM_ADDRESS = "KazPicks <onboarding@resend.dev>"
+
+# Secrets (set with `npx wrangler secret put NAME`, never written in this file):
+#   RESEND_API_KEY   from resend.com
+#   ADMIN_TOKEN      any long random string; the daily GitHub job uses the same one

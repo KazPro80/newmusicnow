@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;500;700;900&family=Courier+Prime:wght@400;700&family=Caveat:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
 <script>
 const CONFIG = {
+  ALERTS_URL: '',                   // set to the alerts Worker address once it's deployed (see docs/ALERTS-SETUP.md)
   DATA_URL: 'data/releases.json',   // rebuilt weekly by .github/workflows/update-releases.yml
   STORE: 'us',
 };
@@ -760,6 +761,18 @@ footer b{color:var(--ink);}
 .note-edit{display:inline-block;margin-top:12px;font-family:'Courier Prime', monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--terra);}
 .note-edit[hidden]{display:none;}
 
+/* email alerts signup */
+.alerts-box{margin-top:32px;padding:22px 24px;border:1px solid var(--ink);border-radius:8px;background:#fff8e8;max-width:560px;}
+.alerts-box h3{font-family:'Roboto Slab',serif;font-weight:900;font-size:20px;margin:0 0 6px;color:var(--ink);}
+.alerts-box p{font-family:'Roboto Slab',serif;font-size:13px;color:var(--ink-soft);line-height:1.5;margin:0 0 14px;}
+.alerts-box .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.alerts-box input[type=email]{flex:1;min-width:200px;background:#fff;border:1px solid var(--ink);border-radius:999px;padding:10px 16px;font-family:'Roboto Slab',serif;font-size:14px;color:var(--ink);outline:none;}
+.alerts-box input[type=email]:focus{border-color:var(--terra);}
+.alerts-box .small{font-size:11px;margin:10px 0 0;color:var(--ink-faint);}
+.alerts-msg{font-family:'Roboto Slab',serif;font-size:13px;margin-top:10px;}
+.alerts-msg.err{color:var(--terra);} .alerts-msg.ok{color:var(--teal);}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
+
 /* Hide all tabs except active */
 .tab-page{display:none;}
 .tab-page.active{display:block;}
@@ -912,7 +925,8 @@ footer b{color:var(--ink);}
         <div class="list" id="artist-rel-grid"></div>
       </div>
       <div id="artists-body"></div>
-      <p class="fy-note" style="margin-top:20px">New releases by these artists are flagged when you open the site. They show up here, on the Artists tab badge, and in a banner on Browse. Email or push alerts would need a server, and there isn't one yet.</p>
+      <p class="fy-note" style="margin-top:20px">New releases by these artists are flagged when you open the site. They show up here, on the Artists tab badge, and in a banner on Browse. Want them in your inbox too? Use the box below.</p>
+      <div class="alerts-box" id="alerts-box"></div>
     </div>
 
     <!-- LIBRARY -->
@@ -1534,6 +1548,7 @@ function toggleFollowRelease(id){
 function renderArtists(){
   const el = $('artists-body');
   $('artist-count').textContent = myArtists.length;
+  renderAlertsBox();
 
   if(!myArtists.length){
     el.innerHTML = `<div class="empty">
@@ -1702,6 +1717,59 @@ function renderForYou(){
   el.innerHTML = picks.length
     ? `<div class="list">${picks.map(rowCard).join('')}</div>`
     : `<div class="empty"><div class="e-title">Nothing yet for those genres</div><div class="e-sub">Try adding another genre, or check back after the next update.</div></div>`;
+}
+
+// ─── EMAIL ALERTS ────────────────────────────────────────────────────────────
+// The page only collects the address and the artist list. A Worker stores it after the
+// person confirms from their inbox, and the daily GitHub job does the sending.
+function renderAlertsBox(){
+  const el = $('alerts-box'); if(!el) return;
+  const saved = localStorage.getItem('wl_alert_email') || '';
+  const key = [CONFIG.ALERTS_URL, myArtists.length, saved].join('|');
+  if(el.dataset.key === key) return;          // don't wipe what someone is typing
+  el.dataset.key = key;
+  if(!CONFIG.ALERTS_URL){
+    el.innerHTML = `<h3>Email alerts</h3><p style="margin:0">Coming soon: an email when artists you follow release something.</p>`;
+    return;
+  }
+  if(!myArtists.length){
+    el.innerHTML = `<h3>Email alerts</h3><p style="margin:0">Follow at least one artist, then enter your email here.</p>`;
+    return;
+  }
+  const who = myArtists.length===1 ? `${esc(myArtists[0].name)} releases` : `the ${myArtists.length} artists you follow release`;
+  el.innerHTML = `<h3>Get these by email</h3>
+    <p>We'll email you when ${who} something new. You confirm once from your inbox.</p>
+    <form id="alerts-form" onsubmit="return submitAlerts(event)">
+      <div class="row">
+        <input type="email" id="alerts-email" required placeholder="you@example.com" value="${esc(saved)}" autocomplete="email" aria-label="Email address">
+        <select class="fi" id="alerts-freq" aria-label="How often"><option value="daily">Daily</option><option value="weekly">Weekly, Fridays</option></select>
+      </div>
+      <input class="hp" type="text" id="alerts-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="tool-btn solid" id="alerts-btn" type="submit">${saved?'Send my current list':'Email me'}</button>
+      <div class="alerts-msg" id="alerts-msg" role="status"></div>
+    </form>
+    <p class="small">We keep your email and the artists you follow, only to send these alerts. We don't sell or share them. Every email has an unsubscribe link. If you follow someone new, submit again and confirm the new email.</p>`;
+}
+async function submitAlerts(e){
+  e.preventDefault();
+  const btn = $('alerts-btn'), msg = $('alerts-msg');
+  const email = $('alerts-email').value.trim();
+  btn.disabled = true; msg.className = 'alerts-msg'; msg.textContent = 'Sending…';
+  try{
+    const r = await fetch(CONFIG.ALERTS_URL.replace(/\/+$/,'') + '/subscribe', {
+      method:'POST', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ email, frequency: $('alerts-freq').value, website: $('alerts-hp').value,
+        artists: myArtists.map(a=>({ name:a.name, appleId:a.appleId||null, mbid:a.mbid||null })) }),
+    });
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error || 'Something went wrong. Try again in a minute.');
+    localStorage.setItem('wl_alert_email', email);
+    msg.className = 'alerts-msg ok'; msg.textContent = d.message || 'Check your email to confirm.';
+  } catch(err){
+    msg.className = 'alerts-msg err';
+    msg.textContent = err instanceof TypeError ? "Couldn't reach the alerts service. Check your connection and try again." : err.message;
+  } finally { btn.disabled = false; }
+  return false;
 }
 
 // ─── EDITOR'S NOTE ───────────────────────────────────────────────────────────

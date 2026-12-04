@@ -24,3 +24,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/releases.json
           git diff --staged --quiet || (git commit -m "Update releases $(date -u +%F)" && git push)
+      - name: Email alerts
+        # Skips itself until the secrets below exist. Logs counts only, never addresses.
+        continue-on-error: true
+        env:
+          ALERTS_URL: ${{ secrets.ALERTS_URL }}
+          ADMIN_TOKEN: ${{ secrets.ALERTS_ADMIN_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          FROM_ADDRESS: ${{ secrets.ALERTS_FROM_ADDRESS }}
+          FOOTER_ADDRESS: ${{ secrets.ALERTS_FOOTER_ADDRESS }}
+        run: node scripts/send-alerts.mjs
