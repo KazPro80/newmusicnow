@@ -8,10 +8,11 @@
 // Each source is isolated: if one breaks, the others still publish and the
 // failure is recorded under "sources" in the output so the page can show it.
 
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 const OUT = new URL('../data/releases.json', import.meta.url).pathname;
+const GENRE_CACHE = new URL('../data/artist-genres.json', import.meta.url).pathname;
 const UA = 'NewMusicNow/2.0 (https://github.com/KazPro80/newmusicnow)';
 const DAY = 86400000;
 const NOW = Date.now();
@@ -44,6 +45,36 @@ async function source(name, fn) {
 // ── junk filter (yoga playlists, karaoke, tribute, catch-all artists) ────────
 const JUNK_TITLE = /\b(yoga|meditation|relaxing|sleep (music|aid)|white noise|rain sounds|nature sounds|asmr|binaural|study music|lullab|karaoke|backing track|tribute to|in the style of|made famous by|workout (mix|hits|music)|party (mix|hits)|hits of the \d{4}s)\b/i;
 const JUNK_ARTIST = /^(various artists?|various|v\.?a\.?|unknown artist|karaoke.*)$/i;
+// Raw tags are all over the place ("barber beats", "1st december"). Fold them into
+// a short list of broad genres the page can filter on. Order matters: first hit wins.
+const BUCKETS = [
+  ['Holiday',    /christmas|xmas|holiday|1st december|\d+(st|nd|rd|th) december|advent/],
+  ['K-Pop',      /k-?pop|korean/],
+  ['Latin',      /latin|reggaeton|salsa|bachata|mexican|m[uú]sica|cumbia|corrido|urbano/],
+  ['Metal',      /metal|grindcore|deathcore/],
+  ['Punk',       /punk|hardcore|emo\b|screamo/],
+  ['Hip-Hop',    /hip.?hop|\brap\b|trap|drill|cloud rap|grime/],
+  ['R&B / Soul', /r&b|rnb|\bsoul\b|neo.?soul|funk|gospel/],
+  ['Country',    /country|bluegrass|americana|honky/],
+  ['Folk',       /folk|singer.?songwriter|acoustic/],
+  ['Jazz',       /jazz|bebop|swing/],
+  ['Classical',  /classical|orchestra|opera|baroque|chamber|piano music|score|soundtrack|film|video game/],
+  ['Ambient',    /ambient|drone|new age|chillout|downtempo|lo-?fi|lofi|meditation/],
+  ['Electronic', /electro|house|techno|trance|dubstep|drum and bass|drum'n'bass|jungle|edm|dance|idm|synth|vaporwave|garage|breakbeat|disco/],
+  ['Indie / Alt',/indie|alternative|shoegaze|dream pop|post-punk|lo-fi rock|art rock|grunge|emo/],
+  ['Rock',       /rock|psychedelic|prog|blues/],
+  ['Pop',        /\bpop\b|dance-pop|synth-pop|electropop/],
+  ['Christian',  /christian|worship/],
+  ['Reggae / World', /reggae|dancehall|afro|world|highlife|ska|bollywood|arab/],
+  ['Experimental', /experimental|noise|avant|industrial|improvis/],
+];
+const bucket = tag => {
+  const t = String(tag || '').toLowerCase();
+  for (const [name, re] of BUCKETS) if (re.test(t)) return name;
+  return null;
+};
+// Deluxe editions, anniversary reissues and live archive drops chart high but aren't "new".
+const REISSUE = /\b(deluxe|anniversary|remaster(ed)?|reissue|expanded|collector'?s|special edition|bonus (tracks|edition)|live (at|from|in)|the \d{4} sessions?)\b|\(\d{4} (remix|mix)\)|tour \d{4}/i;
 const isJunk = r => JUNK_TITLE.test(r.title) || JUNK_ARTIST.test(r.artist.trim());
 
 // ── 1. ListenBrainz: the spine ───────────────────────────────────────────────
@@ -58,7 +89,8 @@ async function fetchFresh() {
     const type = x.release_group_primary_type || 'Other';
     if (!['Album', 'EP', 'Single'].includes(type)) continue;
     const tags = Array.isArray(x.release_tags) ? x.release_tags : [];
-    const genre = tags.length ? String(tags[0].tag ?? tags[0]) : null;
+    let genre = null;
+    for (const g of tags) { genre = bucket(g.tag ?? g); if (genre) break; }
     out.push({
       id: 'lb-' + id,
       title: x.release_name,
@@ -69,6 +101,7 @@ async function fetchFresh() {
       img: x.caa_id && x.caa_release_mbid
         ? `https://coverartarchive.org/release/${x.caa_release_mbid}/${x.caa_id}-500.jpg` : null,
       url: `https://musicbrainz.org/release-group/${id}`,
+      artistIds: x.artist_mbids || [],
       listens: x.listen_count || 0,
       sources: ['listenbrainz'],
       press: [],
@@ -93,7 +126,7 @@ async function fetchApple() {
         type: /- ep$/i.test(e['im:name']?.label || '') ? 'EP' : /- single$/i.test(e['im:name']?.label || '') ? 'Single' : 'Album',
         rank: i + 1, store,
         dateRaw: (e['im:releaseDate']?.label || '').slice(0, 10),
-        genre: e.category?.attributes?.label || null,
+        genre: bucket(e.category?.attributes?.label) || null,
         img: imgs.at(-1)?.label?.replace(/\d+x\d+bb/, '600x600bb') || null,
         url: e.link?.attributes?.href || null,
       });
@@ -210,6 +243,7 @@ for (const r of byKey.values()) {
   if (isJunk(r)) continue;
   const age = (NOW - Date.parse(r.dateRaw)) / DAY;
   r.isNew = age <= 7;
+  r.reissue = REISSUE.test(r.title);
   const outlets = r.press.length;
   r.srcCount = r.sources.length + (outlets ? 1 : 0);
   r.buzz = Math.round(
@@ -217,7 +251,7 @@ for (const r of byKey.values()) {
     outlets * 45 +
     (r.rank && outlets ? 30 : 0) +
     Math.min(40, Math.log10(1 + r.listens) * 12) +
-    (r.img ? 5 : 0) + (r.type === 'Album' ? 4 : r.type === 'EP' ? 2 : 0) + (r.isNew ? 10 : 0));
+    (r.img ? 5 : 0) + (r.type === 'Album' ? 4 : r.type === 'EP' ? 2 : 0) + (r.isNew ? 10 : 0) - (r.reissue ? 45 : 0));
   // Keep: albums/EPs always; singles only if they chart or draw press.
   if (r.type === 'Single' && !r.rank && !outlets) continue;
   if (!['Album', 'EP', 'Single'].includes(r.type)) continue;
@@ -225,6 +259,35 @@ for (const r of byKey.values()) {
 }
 out.sort((a, b) => b.buzz - a.buzz || b.dateRaw.localeCompare(a.dateRaw));
 const releases = out.slice(0, 500);
+
+// ── genre enrichment ─────────────────────────────────────────────────────────
+// Only ~7% of releases arrive with a tag. For the ones we keep, ask MusicBrainz for the
+// first artist's genres. 1 request/second is the rule, so results are cached in
+// data/artist-genres.json and each run only looks up new artists (max 300).
+let gcache = {};
+try { gcache = JSON.parse(await readFile(GENRE_CACHE, 'utf8')); } catch {}
+const need = [...new Set(releases.filter(r => !r.genre && r.artistIds?.[0]).map(r => r.artistIds[0]))]
+  .filter(id => !(id in gcache)).slice(0, 300);
+let looked = 0;
+for (const id of need) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const d = await get(`https://musicbrainz.org/ws/2/artist/${id}?inc=genres+tags&fmt=json`);
+      const names = [...(d.genres || []), ...(d.tags || [])].sort((a, b) => (b.count || 0) - (a.count || 0)).map(g => g.name);
+      gcache[id] = names.map(bucket).find(Boolean) || '';
+      looked++;
+      break;
+    } catch (e) {
+      if (/503|429/.test(e.message)) { await new Promise(r => setTimeout(r, 4000)); continue; }  // rate limited: wait, retry
+      gcache[id] = ''; break;                                                                      // 404 etc: skip this artist
+    }
+  }
+  await new Promise(r => setTimeout(r, 1100));
+}
+for (const r of releases) if (!r.genre && r.artistIds?.[0] && gcache[r.artistIds[0]]) r.genre = gcache[r.artistIds[0]];
+await mkdir(dirname(GENRE_CACHE), { recursive: true });
+await writeFile(GENRE_CACHE, JSON.stringify(gcache));
+status.genres = { ok: true, count: looked };
 
 const payload = {
   generated: new Date().toISOString(),
@@ -236,6 +299,7 @@ await mkdir(dirname(OUT), { recursive: true });
 await writeFile(OUT, JSON.stringify(payload));
 
 console.log(`Wrote ${releases.length} of ${out.length} releases`);
+console.log(`  genres: ${releases.filter(r => r.genre).length} (looked up ${looked} artists)`);
 console.log(`  charting: ${releases.filter(r => r.rank).length}   in press: ${releases.filter(r => r.press.length).length}   with art: ${releases.filter(r => r.img).length}`);
 for (const [k, v] of Object.entries(status)) console.log(`  ${v.ok ? 'ok ' : 'FAIL'} ${k}${v.ok ? ' ' + (v.count ?? '') : ' ' + v.error}`);
 console.log('Top 15:');

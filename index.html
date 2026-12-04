@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KazPicks — A Weekly Bulletin</title>
+<title>KazPicks: new music this week</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;500;700;900&family=Courier+Prime:wght@400;700&family=Caveat:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
@@ -150,18 +150,16 @@ body.edit-mode .hero-r [contenteditable]:focus{
 
 /* pin button on every row */
 .pin-btn{
-  position:absolute;top:6px;right:6px;
-  background:rgba(255,255,255,0.92);border:1.5px solid var(--ink);border-radius:999px;
-  width:28px;height:28px;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  font-size:13px;color:var(--ink);
-  transition:all 0.12s;z-index:5;
+  position:absolute;top:6px;left:6px;
+  background:rgba(255,255,255,0.94);border:1px solid var(--ink);border-radius:999px;
+  padding:3px 10px;cursor:pointer;
+  font-family:'Courier Prime', monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;
+  color:var(--ink);transition:all 0.12s;z-index:5;
   opacity:0;
-  box-shadow:0 2px 6px rgba(0,0,0,0.15);
 }
 .row-sleeve{position:relative;}
-.row-item:hover .pin-btn{opacity:1;}
-.pin-btn:hover{background:var(--yellow);border-color:var(--yellow-deep);transform:scale(1.08);}
+.row-item:hover .pin-btn, .pin-btn:focus-visible{opacity:1;}
+.pin-btn:hover{background:var(--yellow);border-color:var(--yellow-deep);}
 .pin-btn.pinned{opacity:1;background:var(--yellow);border-color:var(--yellow-deep);}
 @media (max-width:640px){
   .pin-btn{opacity:1;}
@@ -184,14 +182,13 @@ body.edit-mode .hero-r [contenteditable]:focus{
 
 .unpin-btn{
   position:absolute;top:8px;right:8px;
-  background:var(--terra);color:#fff;
-  border:none;border-radius:999px;
-  width:28px;height:28px;cursor:pointer;
-  display:none;align-items:center;justify-content:center;
-  font-size:14px;z-index:5;
+  background:var(--yellow);color:var(--ink);
+  border:1px solid var(--yellow-deep);border-radius:999px;
+  padding:3px 10px;cursor:pointer;
+  font-family:'Courier Prime', monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;
+  z-index:5;
 }
-body.edit-mode .pick-card .unpin-btn{display:flex;}
-body.edit-mode .pick-card{position:relative;}
+.pick-card{position:relative;}
 
 .hamb{
   display:none;background:transparent;border:1px solid var(--ink);
@@ -280,7 +277,7 @@ body.edit-mode .pick-card{position:relative;}
 }
 .hero-l .meta b{color:var(--ink);}
 .hero-l .meta span{display:flex;align-items:center;gap:6px;}
-.hero-l .meta span::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--terra);}
+.hero-l .meta span:empty{display:none;}
 
 .hero-r{
   background:#fff8e8;
@@ -341,12 +338,16 @@ body.edit-mode .pick-card{position:relative;}
 }
 .search input::placeholder{color:var(--ink-faint);}
 .search-i{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--ink-soft);}
-.sort{
-  border:1px solid var(--ink);background:#fff;border-radius:999px;
+.sort, select.fi{
+  -webkit-appearance:none;appearance:none;
+  border:1px solid var(--ink);background-color:#fff;border-radius:999px;
   font-family:'Courier Prime', monospace;font-size:11px;
-  color:var(--ink);padding:9px 14px;cursor:pointer;
+  color:var(--ink);padding:10px 42px 10px 18px;cursor:pointer;
   text-transform:uppercase;letter-spacing:0.06em;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2320180f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 18px center;
 }
+select.fi{border-radius:4px;text-transform:none;font-size:13px;}
 
 /* section heading */
 .sec-h{
@@ -690,6 +691,75 @@ footer b{color:var(--ink);}
 .skel-pulse{animation:pulse 1.6s ease-in-out infinite;}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
 
+/* ── filters, alerts, follow ──────────────────────────── */
+.reset-btn{
+  width:100%;margin-bottom:22px;padding:9px 14px;border-radius:999px;cursor:pointer;
+  font-family:'Courier Prime', monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;
+  background:var(--terra);color:#fff;border:1px solid var(--terra);
+}
+.reset-btn:hover:not(:disabled){background:var(--terra-deep);border-color:var(--terra-deep);}
+.reset-btn:disabled{background:transparent;color:var(--ink-faint);border-color:var(--rule);cursor:default;}
+.opt-list{display:flex;flex-direction:column;gap:1px;margin-bottom:26px;}
+.opt{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
+  padding:8px 12px;border-radius:8px;cursor:pointer;border:none;background:transparent;
+  font-family:'Roboto Slab', serif;font-size:13px;font-weight:500;color:var(--ink-2);
+}
+.opt:hover{background:var(--paper-2);}
+.opt.on{background:var(--ink);color:var(--paper);}
+.opt .n{font-family:'Courier Prime', monospace;font-size:10px;opacity:0.7;}
+.opt.on .n{opacity:1;}
+.opt.zero{opacity:0.45;}
+.fnote{font-family:'Roboto Slab', serif;font-size:11px;color:var(--ink-faint);line-height:1.4;margin:-14px 0 24px 2px;}
+
+.active-bar{
+  align-items:center;gap:8px;flex-wrap:wrap;margin:-8px 0 18px;padding:10px 14px;
+  background:var(--paper-2);border:1px solid var(--rule);border-radius:10px;
+}
+.ab-count{font-family:'Courier Prime', monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-soft);margin-right:4px;}
+.chip{
+  display:inline-flex;align-items:center;gap:8px;padding:5px 8px 5px 12px;border-radius:999px;cursor:pointer;
+  background:var(--ink);color:var(--paper);border:none;
+  font-family:'Courier Prime', monospace;font-size:11px;letter-spacing:0.04em;
+}
+.chip i{font-style:normal;opacity:0.7;font-size:13px;line-height:1;}
+.chip:hover i{opacity:1;}
+.ab-reset{margin-left:auto;background:transparent;border:none;color:var(--terra);cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-family:'Roboto Slab', serif;font-size:13px;font-weight:700;}
+
+.alert-banner{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;padding:12px 16px;
+  background:var(--yellow);border:1px solid var(--ink);border-radius:10px;
+  font-family:'Roboto Slab', serif;font-size:14px;color:var(--ink);
+}
+.alert-banner[hidden]{display:none;}
+.alert-banner b{font-weight:900;}
+.alert-banner .tool-btn{background:var(--ink);color:var(--paper);}
+.alert-banner .x{margin-left:auto;background:transparent;border:none;cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-family:'Roboto Slab', serif;font-size:13px;}
+.status-bar{font-family:'Courier Prime',monospace;font-size:11px;color:var(--ink-soft);margin-bottom:16px;min-height:18px;letter-spacing:0.04em;}
+.more-row{display:flex;justify-content:center;padding:24px 0 8px;}
+.more-row[hidden]{display:none;}
+
+.nav-badge{
+  display:inline-block;margin-left:7px;padding:1px 7px;border-radius:999px;
+  background:var(--terra);color:#fff;font-family:'Courier Prime', monospace;font-size:10px;vertical-align:1px;
+}
+.nav-badge[hidden]{display:none;}
+.dnav a.on .nav-badge{background:var(--yellow);color:var(--ink);}
+.follow-link{
+  margin-left:10px;padding:1px 9px;border-radius:999px;cursor:pointer;vertical-align:1px;
+  background:transparent;border:1px solid var(--rule);color:var(--ink-soft);
+  font-family:'Courier Prime', monospace;font-size:10px;letter-spacing:0.05em;text-transform:uppercase;
+}
+.follow-link:hover{border-color:var(--ink);color:var(--ink);}
+.follow-link.on{background:var(--yellow);border-color:var(--yellow-deep);color:var(--ink);}
+.fy-pick{margin-bottom:28px;}
+.fy-note{font-family:'Roboto Slab', serif;font-size:12px;color:var(--ink-soft);line-height:1.5;margin-top:10px;max-width:560px;}
+.tag.on-int{background:var(--yellow);color:var(--ink);border-color:var(--yellow-deep);}
+.hero-r[hidden]{display:none;}
+.hero-r #note-body p{font-family:'Caveat', cursive;font-size:20px;color:var(--ink-2);line-height:1.3;margin:0 0 8px;}
+.note-edit{display:inline-block;margin-top:12px;font-family:'Courier Prime', monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--terra);}
+.note-edit[hidden]{display:none;}
+
 /* Hide all tabs except active */
 .tab-page{display:none;}
 .tab-page.active{display:block;}
@@ -697,6 +767,7 @@ footer b{color:var(--ink);}
 /* Adjust hero for non-browse tabs */
 .tab-page:not(#tab-browse) .hero{display:none;}
 .tab-page:not(#tab-browse) .toolbar{display:none;}
+#tab-browse .hero + .toolbar{margin-top:0;}
 
 /* For You / artist row visualization */
 .recs{display:flex;flex-direction:column;gap:0;}
@@ -721,25 +792,24 @@ footer b{color:var(--ink);}
 
   <div class="brand" onclick="resetFilters()" style="cursor:pointer">
     <div class="brand-mark"><span class="dot"></span>KazPicks</div>
-    <div class="brand-tag">A weekly bulletin · est. 2026</div>
+    <div class="brand-tag">New music, weekly</div>
   </div>
 
   <nav class="dnav">
-    <a class="on" onclick="gotoTab('browse',this)">Browse</a>
-    <a onclick="gotoTab('foryou',this)">For You</a>
-    <a onclick="gotoTab('myartists',this)">Artists</a>
-    <a onclick="gotoTab('library',this)">Library</a>
+    <a class="on" onclick="resetFilters()">Browse</a>
+    <a onclick="gotoTab('foryou')">For you</a>
+    <a onclick="gotoTab('myartists')">Artists<span class="nav-badge" hidden></span></a>
+    <a onclick="gotoTab('library')">Library</a>
   </nav>
 
   <div class="issue" id="issue-meta">
     <b id="issue-date"></b><br>
-    <span id="issue-count">— records</span>
+    <span id="issue-count"></span>
   </div>
 
   <div class="hdr-tools">
-    <button class="tool-btn" onclick="openArtistModal()">⊕ Follow</button>
-    <button class="tool-btn solid" onclick="gotoTab('library',document.querySelectorAll('.dnav a')[3])">Library · <span id="lib-count">0</span></button>
-    <button class="tool-btn" onclick="openSettings()" title="Settings">⚙</button>
+    <button class="tool-btn" onclick="openArtistModal()">Follow an artist</button>
+    <button class="tool-btn solid" onclick="gotoTab('library')">Library (<span id="lib-count">0</span>)</button>
   </div>
 </header>
 
@@ -747,42 +817,7 @@ footer b{color:var(--ink);}
 
   <!-- Sidebar -->
   <aside class="sidebar">
-    <div>
-      <div class="sb-h">Browse by</div>
-      <div class="lens-list" id="lens-list">
-        <div class="lens on" data-lens="all" onclick="setLens('all',this)"><span class="lens-i">◈</span><span class="lens-l">Everything</span><span class="lens-c" id="lc-all">—</span></div>
-        <div class="lens" data-lens="charting" onclick="setLens('charting',this)"><span class="lens-i">↑</span><span class="lens-l">Charting</span><span class="lens-c" id="lc-charting">—</span></div>
-        <div class="lens" data-lens="new" onclick="setLens('new',this)"><span class="lens-i">◎</span><span class="lens-l">This Week</span><span class="lens-c" id="lc-new">—</span></div>
-        <div class="lens" data-lens="community" onclick="setLens('community',this)"><span class="lens-i">⬡</span><span class="lens-l">In the Press</span><span class="lens-c" id="lc-community">—</span></div>
-        <div class="lens" data-lens="scored" onclick="setLens('scored',this)"><span class="lens-i">★</span><span class="lens-l">Critic Approved</span><span class="lens-c" id="lc-scored">—</span></div>
-      </div>
-    </div>
-
-    <div>
-      <div class="sb-h">Format</div>
-      <div class="tag-row" id="format-tags">
-        <span class="tag on" data-type="all" onclick="setType('all',this)">All</span>
-        <span class="tag" data-type="Album" onclick="setType('Album',this)">Albums</span>
-        <span class="tag" data-type="Single" onclick="setType('Single',this)">Singles</span>
-        <span class="tag" data-type="Vinyl" onclick="setType('Vinyl',this)">Vinyl</span>
-        <span class="tag" data-type="Reissue" onclick="setType('Reissue',this)">Reissues</span>
-      </div>
-    </div>
-
-    <div>
-      <div class="sb-h">When</div>
-      <div class="tag-row" id="date-presets">
-        <span class="tag yellow on" data-days="7"  onclick="setDatePreset(7,this)">This week</span>
-        <span class="tag" data-days="14" onclick="setDatePreset(14,this)">2 weeks</span>
-        <span class="tag" data-days="30" onclick="setDatePreset(30,this)">Month</span>
-        <span class="tag" data-days="0"  onclick="setDatePreset(0,this)">All time</span>
-      </div>
-    </div>
-
-    <div>
-      <div class="sb-h">Genre</div>
-      <div class="tag-row" id="genre-sb"><span class="tag" style="opacity:0.5">Loading…</span></div>
-    </div>
+    <div id="filters-desktop"></div>
   </aside>
 
   <!-- Main -->
@@ -792,21 +827,21 @@ footer b{color:var(--ink);}
     <div id="tab-browse" class="tab-page active">
       <section class="hero">
         <div class="hero-l">
-          <h1>This week, <em>in records</em>.</h1>
-          <p class="lede" id="hero-lede">New releases pulled from the bins, sorted, and pinned to the wall — the ones we can't stop playing are up top.</p>
+          <h1>New this week</h1>
+          <p class="lede" id="hero-lede">Every release from the last two weeks. The ones that are charting or getting reviewed come first.</p>
           <div class="meta">
-            <span><b id="hero-date"></b></span>
-            <span id="hero-updated">refreshed —</span>
+            <span id="hero-date"></span>
+            <span id="hero-updated"></span>
             <span id="hero-source-count"></span>
           </div>
         </div>
 
-        <div class="hero-r">
-          <div class="stamp">Editor's Note</div>
-          <div class="label">— from the desk —</div>
-          <h3>The week in <em>new music</em>.</h3>
-          <p>Every release from the past two weeks, checked against the charts and the critics, and sorted by what's worth your time. Pinned picks at the top, the full stack below.</p>
-          <div class="signed">— love, <b>the Kaz</b></div>
+        <div class="hero-r" id="note" hidden>
+          <div class="stamp">Editor's note</div>
+          <h3 id="note-title"></h3>
+          <div id="note-body"></div>
+          <div class="signed" id="note-signed"></div>
+          <a class="note-edit" id="note-edit" href="https://github.com/KazPro80/newmusicnow/edit/main/data/note.json" target="_blank" rel="noopener" hidden>Edit this note on GitHub</a>
         </div>
       </section>
 
@@ -815,80 +850,81 @@ footer b{color:var(--ink);}
           <span class="search-i">⌕</span>
           <input id="browse-q" placeholder="Search releases, artists, genres…" oninput="onSearch(this.value)" autocomplete="off">
         </div>
-        <select class="sort" id="sort-sel" onchange="renderBrowse()">
-          <option value="buzz">Most buzz</option>
+        <select class="sort" id="sort-sel" onchange="shown=PAGE;renderBrowse()" aria-label="Sort">
+          <option value="buzz">Top ranked</option>
           <option value="release">Newest first</option>
-          <option value="alpha">A → Z</option>
-          <option value="artist">By artist</option>
+          <option value="alpha">Title, A to Z</option>
+          <option value="artist">Artist, A to Z</option>
         </select>
-        <button class="tool-btn" onclick="loadBrowse(true)" style="padding:10px 14px">↻ Refresh</button>
+        <button class="tool-btn" onclick="loadBrowse(true)" style="padding:10px 16px">Reload</button>
       </div>
 
-      <div id="status-bar" style="font-family:'Courier Prime',monospace;font-size:11px;color:var(--ink-soft);margin-bottom:16px;min-height:18px;letter-spacing:0.04em;"></div>
+      <div id="active-bar" class="active-bar" style="display:none"></div>
+      <div id="alert-banner" class="alert-banner" hidden></div>
+      <div id="status-bar" class="status-bar"></div>
 
       <!-- Wall (featured) -->
       <div id="wall-section" style="display:none">
         <div class="sec-h">
-          <div class="ttl">This week's <em>wall</em></div>
-          <div class="count" id="wall-count">3 hand-picked · refreshed Sundays</div>
+          <div class="ttl">Top picks</div>
+          <div class="count" id="wall-count"></div>
         </div>
         <div class="wall" id="wall"></div>
       </div>
 
       <!-- The Stacks -->
       <div class="sec-h" style="margin-top:8px">
-        <div class="ttl">The <em>stacks</em></div>
-        <div class="count" id="stacks-count">— records · sorted newest first</div>
+        <div class="ttl" id="stacks-title">All releases</div>
+        <div class="count" id="stacks-count"></div>
       </div>
 
       <div class="list" id="list-body"></div>
+      <div class="more-row" id="more-row" hidden><button class="tool-btn" onclick="showMore()">Show more</button></div>
 
       <footer>
-        <div>© 2026 KazPicks · Independent · <b>Made for music nerds</b></div>
-        <div id="vol-meta">Vol III · Issue —</div>
+        <div>KazPicks. Releases come from ListenBrainz, Apple Music and Deezer charts, and critics' RSS feeds.</div>
+        <div id="vol-meta"></div>
       </footer>
     </div>
 
     <!-- FOR YOU -->
     <div id="tab-foryou" class="tab-page">
       <div class="sec-h">
-        <div class="ttl">For <em>you</em></div>
-        <div class="count">Recommendations based on artists you follow</div>
+        <div class="ttl">For you</div>
+        <div class="count">Built from the genres you pick and the artists you follow</div>
       </div>
-      <div id="recs-body">
-        <div class="empty">
-          <div class="e-title">Add some artists first</div>
-          <div class="e-sub">Follow artists you love and we'll surface new releases by related acts you might've missed.</div>
-          <button class="tool-btn solid" style="margin-top:12px" onclick="openArtistModal()">⊕ Follow Artists</button>
-        </div>
+      <div class="fy-pick">
+        <div class="sb-h">Your genres</div>
+        <div class="tag-row" id="interest-chips"></div>
+        <div class="fy-note" id="fy-note"></div>
       </div>
+      <div id="recs-body"></div>
     </div>
 
     <!-- MY ARTISTS -->
     <div id="tab-myartists" class="tab-page">
       <div class="sec-h">
-        <div class="ttl">My <em>artists</em></div>
-        <div class="count"><span id="artist-count">0</span> followed · new releases flagged automatically</div>
+        <div class="ttl">Artists</div>
+        <div class="count"><span id="artist-count">0</span> followed</div>
       </div>
-      <div id="artists-body"></div>
-      <div id="artist-rel-sec" style="display:none;margin-top:24px">
-        <div class="sec-h">
-          <div class="ttl">New from your <em>artists</em></div>
-        </div>
+      <div id="artist-rel-sec" style="display:none;margin-bottom:32px">
+        <div class="sec-h"><div class="ttl" style="font-size:22px">New from artists you follow</div></div>
         <div class="list" id="artist-rel-grid"></div>
       </div>
+      <div id="artists-body"></div>
+      <p class="fy-note" style="margin-top:20px">New releases by these artists are flagged when you open the site. They show up here, on the Artists tab badge, and in a banner on Browse. Email or push alerts would need a server, and there isn't one yet.</p>
     </div>
 
     <!-- LIBRARY -->
     <div id="tab-library" class="tab-page">
       <div class="sec-h">
-        <div class="ttl">My <em>library</em></div>
-        <div class="count"><span id="lib-count2">0</span> records saved</div>
+        <div class="ttl">Library</div>
+        <div class="count"><span id="lib-count2">0</span> saved</div>
       </div>
       <div id="library-body">
         <div class="empty">
-          <div class="e-title">Library is empty</div>
-          <div class="e-sub">Browse the stacks and tap ⊕ on any record to save it here.</div>
+          <div class="e-title">Nothing saved yet</div>
+          <div class="e-sub">Tap the plus on any release to save it here.</div>
         </div>
       </div>
     </div>
@@ -906,76 +942,37 @@ footer b{color:var(--ink);}
     <button class="drawer-x" onclick="closeDrawer()">✕</button>
   </div>
 
-  <div style="margin-bottom:24px">
-    <div class="sb-h">Browse by</div>
-    <div class="lens-list" id="lens-list-mobile"></div>
-  </div>
-
-  <div style="margin-bottom:24px">
-    <div class="sb-h">Format</div>
-    <div class="tag-row" id="format-tags-mobile"></div>
-  </div>
-
-  <div style="margin-bottom:24px">
-    <div class="sb-h">When</div>
-    <div class="tag-row" id="date-presets-mobile"></div>
-  </div>
-
-  <div>
-    <div class="sb-h">Genre</div>
-    <div class="tag-row" id="genre-sb-mobile"></div>
-  </div>
+  <div id="filters-mobile"></div>
 </aside>
 
 <!-- Mobile tab bar -->
 <nav class="tabbar">
   <div class="tabbar-inner">
-    <a class="on" onclick="gotoTab('browse',this)">
+    <a class="on" onclick="resetFilters()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
       Browse
     </a>
-    <a onclick="gotoTab('foryou',this)">
+    <a onclick="gotoTab('foryou')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>
-      For You
+      For you
     </a>
-    <a onclick="gotoTab('myartists',this)">
+    <a onclick="gotoTab('myartists')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg>
-      Artists
+      Artists<span class="nav-badge" hidden></span>
     </a>
-    <a onclick="gotoTab('library',this)">
+    <a onclick="gotoTab('library')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6"/></svg>
       Library
     </a>
   </div>
 </nav>
 
-<!-- Settings modal -->
-<div class="overlay" id="ov-settings" onclick="bgClose(event,'ov-settings')">
-  <div class="modal">
-    <button class="m-close" onclick="closeOv('ov-settings')">✕</button>
-    <div class="m-title">Configure</div>
-    <div class="m-sub">Release data refreshes automatically every week. Nothing to set up.</div>
-
-    <div class="fg">
-      <div class="fl"><span>Store Region</span></div>
-      <select class="fi" id="in-store" style="cursor:pointer">
-        <option value="us">United States</option>
-        <option value="gb">United Kingdom</option>
-      </select>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:8px">
-      <button class="tool-btn solid" style="flex:1;padding:11px 16px" onclick="saveSettings()">Save & Reload</button>
-      <button class="tool-btn" style="padding:11px 16px" onclick="closeOv('ov-settings')">Cancel</button>
-    </div>
-  </div>
-</div>
-
 <!-- Add Artist modal -->
 <div class="overlay" id="ov-artists" onclick="bgClose(event,'ov-artists')">
   <div class="modal">
     <button class="m-close" onclick="closeOv('ov-artists')">✕</button>
-    <div class="m-title">Follow Artists</div>
-    <div class="m-sub">Search MusicBrainz — open music database, no API key needed. We'll track new releases and find related artists.</div>
+    <div class="m-title">Follow an artist</div>
+    <div class="m-sub">Search by name. New releases by artists you follow get flagged on this page. (You can also tap Follow on any release.)</div>
     <div class="fg" style="margin-bottom:8px">
       <input class="fi" id="artist-q" placeholder="Search artists…" oninput="debouncedArtistSearch(this.value)" autocomplete="off">
     </div>
@@ -988,16 +985,13 @@ footer b{color:var(--ink);}
 
 <script>
 // ─── STATE ────────────────────────────────────────────────────────────────────
-let store     = CONFIG.STORE      || localStorage.getItem('wl_store')  || 'us';
-
 let releases = [];
-let editorial = [];
 const safeJSON = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); } catch { return fallback; } };
 let myArtists = safeJSON('wl_artists', []);
 let library   = safeJSON('wl_library', []);
 let activeTab = 'browse';
-let typeF='all', srcF='all', lensF='all', genreF='all', searchQ='';
-let dateFrom='', dateTo='', dateCustomized=false;
+let shown = 60;           // rows rendered so far (grows with "Show more")
+const PAGE = 60;
 
 // Wall picks (pinned releases)
 const WALL_KEY = 'wl_wall';
@@ -1012,7 +1006,7 @@ const PAL = [
 ];
 function palFor(s){ let h=0; for(const c of String(s)) h=Math.imul(31,h)+c.charCodeAt(0)|0; return PAL[Math.abs(h)%PAL.length]; }
 function inits(t){ return (t||'?').split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?'; }
-function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function relDate(iso){
   if(!iso) return '';
   const d=new Date(iso+'T00:00:00'), now=new Date();
@@ -1034,101 +1028,62 @@ async function loadData(){
   return d;
 }
 
-// ─── DEDUP / MERGE ────────────────────────────────────────────────────────────
-function mergeAll(rdR,ocR,amR,dzR,aotyR,mcR,almR){
-  const norm = s => (s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const key = r => norm(r.artist)+'|'+norm(r.title);
-  const byKey = new Map();
-  for(const r of [...rdR,...ocR,...amR,...dzR,...aotyR,...mcR,...almR]){
-    const k = key(r);
-    const ex = byKey.get(k);
-    if(ex){
-      // Merge fields — keep the best of each signal
-      if(!ex.img && r.img) ex.img = r.img;
-      if(!ex.score && r.score) ex.score = r.score;
-      if(!ex.blurb && r.blurb) ex.blurb = r.blurb;
-      if(!ex.genre && r.genre) ex.genre = r.genre;
-      // Popularity signals: best chart rank, max upvotes/reviews
-      if(r.rank && (!ex.rank || r.rank < ex.rank)) ex.rank = r.rank;
-      if(r.upvotes && (!ex.upvotes || r.upvotes > ex.upvotes)) ex.upvotes = r.upvotes;
-      if(r.reviews && (!ex.reviews || r.reviews > ex.reviews)) ex.reviews = r.reviews;
-      ex.srcCount = (ex.srcCount||1) + 1;
-      continue;
-    }
-    r.srcCount = 1;
-    byKey.set(k, r);
-  }
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const norm = s => (s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/['\u2019`]/g,'').replace(/&/g,'and').replace(/[^a-z0-9]+/g,' ').trim();
 
-  const out = [...byKey.values()];
-  // Compute buzz — composite popularity score
-  for(const r of out) r.buzz = computeBuzz(r);
-  // Default order: buzz desc, then newest
-  return out.sort((a,b)=>{
-    if(b.buzz !== a.buzz) return b.buzz - a.buzz;
-    return (b.dateRaw||'').localeCompare(a.dateRaw||'');
-  });
+// Same folding as scripts/build-data.mjs, used for artists followed through search.
+const BUCKETS = [
+  ['Holiday',/christmas|xmas|holiday|advent/],['K-Pop',/k-?pop|korean/],
+  ['Latin',/latin|reggaeton|salsa|bachata|mexican|cumbia|corrido|urbano/],['Metal',/metal|grindcore|deathcore/],
+  ['Punk',/punk|hardcore|screamo/],['Hip-Hop',/hip.?hop|\brap\b|trap|drill|grime/],
+  ['R&B / Soul',/r&b|rnb|\bsoul\b|funk|gospel/],['Country',/country|bluegrass|americana/],
+  ['Folk',/folk|singer.?songwriter|acoustic/],['Jazz',/jazz|bebop|swing/],
+  ['Classical',/classical|orchestra|opera|baroque|chamber|score|soundtrack|film|video game/],
+  ['Ambient',/ambient|drone|new age|chillout|downtempo|lo-?fi/],
+  ['Electronic',/electro|house|techno|trance|dubstep|drum and bass|jungle|edm|dance|idm|synth|vaporwave|garage|disco/],
+  ['Indie / Alt',/indie|alternative|shoegaze|dream pop|post-punk|art rock|grunge|emo/],
+  ['Rock',/rock|psychedelic|prog|blues/],['Pop',/\bpop\b/],['Christian',/christian|worship/],
+  ['Reggae / World',/reggae|dancehall|afro|world|ska|bollywood/],['Experimental',/experimental|noise|avant|industrial/],
+];
+function bucketGenre(tag){ const t=String(tag||'').toLowerCase(); for(const [n,re] of BUCKETS) if(re.test(t)) return n; return null; }
+
+function daysAgo(r){ return r.dateRaw ? Math.floor((Date.now() - new Date(r.dateRaw+'T00:00:00')) / 864e5) : 0; }
+const hasPress = r => !!(r.press && r.press.length);
+
+// Followed artists: match on MusicBrainz ID when we have it, name otherwise.
+let _fs = null;
+function followSets(){
+  if(!_fs) _fs = { ids:new Set(myArtists.map(a=>a.mbid).filter(Boolean)), names:new Set(myArtists.map(a=>norm(a.name))) };
+  return _fs;
+}
+function isFollowed(r){
+  if(!myArtists.length) return false;
+  const f = followSets();
+  return (r.artistIds||[]).some(id=>f.ids.has(id)) || f.names.has(norm(r.artist));
 }
 
-// Buzz: chart position + community heat + critic attention + cross-source presence
-function computeBuzz(r){
-  let b = 0;
-  if(r.rank)    b += Math.max(0, 110 - r.rank);          // #1 chart = 109 pts, #100 = 10
-  if(r.upvotes) b += Math.min(120, r.upvotes / 8);       // 960 upvotes caps at 120
-  if(r.score)   b += r.score * 0.6;                       // 90 critic score = 54
-  if(r.reviews) b += Math.min(60, r.reviews * 2.5);       // 24 reviews caps at 60
-  b += ((r.srcCount||1) - 1) * 35;                        // each extra source = +35
-  if(r.isNew)   b += 15;
-  return Math.round(b);
-}
-
-// ─── REASON ENGINE ────────────────────────────────────────────────────────────
+// ─── WHY IT'S HERE ───────────────────────────────────────────────────────────
 function reasonFor(rel){
-  const followedNames = myArtists.map(a => (a.name||'').toLowerCase());
-  if(followedNames.includes((rel.artist||'').toLowerCase())){
-    return { text: `By ${rel.artist} (followed)`, kind: 'followed' };
-  }
-  if(rel.press && rel.press.length){
+  if(isFollowed(rel)) return { text:`By ${rel.artist}, who you follow`, kind:'followed' };
+  if(hasPress(rel)){
     const names = rel.press.map(p=>p.outlet).join(', ');
-    return { text: rel.rank ? `Charting (#${rel.rank}) and covered by ${names}` : `Covered by ${names}`, kind: 'critic' };
+    return { text: rel.rank ? `#${rel.rank} on the charts, and covered by ${names}` : `Covered by ${names}`, kind:'press' };
   }
-  if(rel.rank && rel.rank <= 10) return { text: `#${rel.rank} on the charts`, kind: 'charting' };
-  if(rel.score && rel.score >= 85) return { text: `Critically acclaimed (${rel.score}${rel.reviews?`, ${rel.reviews} reviews`:''})`, kind: 'critic' };
-  if((rel.srcCount||1) >= 3) return { text: `Flagged by ${rel.srcCount} sources`, kind: 'charting' };
-  if(rel.score && rel.score >= 70) return { text: `Well reviewed (${rel.score})`, kind: 'critic' };
-  if(rel.upvotes && rel.upvotes >= 200){
-    const sub = rel.blurb?.match(/r\/(\w+)/);
-    return { text: `${rel.upvotes} upvotes${sub?` on r/${sub[1]}`:''}`, kind: 'community' };
-  }
-  if(rel.source === 'rd'){
-    const sub = rel.blurb?.match(/r\/(\w+)/);
-    if(sub) return { text: `Trending on r/${sub[1]}`, kind: 'community' };
-    return { text: 'Reddit community pick', kind: 'community' };
-  }
-  if(rel.rank) return { text: `#${rel.rank} on the charts`, kind: 'charting' };
-  if(rel.source === 'oc')   return { text: 'Currently charting',     kind: 'charting' };
-  if(rel.source === 'aoty') return { text: 'Album of the Year pick', kind: 'editorial' };
-  if(rel.isNew && rel.genre) return { text: `New ${rel.genre.toLowerCase()} release`, kind: 'new' };
+  if(rel.rank) return { text:`#${rel.rank} on the charts`, kind:'charting' };
+  if(rel.reissue) return { text:'Reissue or special edition', kind:'reissue' };
   return null;
 }
-
-// Map source code to label/class for the boutique design
 function srcLabelFor(rel){
   const r = reasonFor(rel);
-  if(!r) return { label:'◎ New', cls:'new' };
   const map = {
-    followed:  { label:'◉ Followed',     cls:'followed' },
-    critic:    { label:'★ Critic',       cls:'crit' },
-    community: { label:'⬡ Community',    cls:'com' },
-    charting:  { label:'↑ Charting',     cls:'charting' },
-    editorial: { label:'★ Critic',       cls:'crit' },
-    new:       { label:'◎ New',          cls:'new' },
+    followed:{ label:'Following', cls:'followed' },
+    press:   { label:'Press',     cls:'crit' },
+    charting:{ label:'Charting',  cls:'charting' },
+    reissue: { label:'Reissue',   cls:'new' },
   };
-  return map[r.kind] || { label:'◎ New', cls:'new' };
-}
-
-// Featured = high composite buzz (chart position, upvotes, score, multi-source)
-function isFeatured(r){
-  return (r.buzz || 0) >= 90;
+  return r ? map[r.kind] : { label: rel.isNew ? 'New' : 'Recent', cls:'new' };
 }
 
 
@@ -1140,19 +1095,16 @@ const ICON_YT = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.4
 const ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>';
 const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M5 12l5 5 9-11"/></svg>';
 
-// Wall card (large pinned format, top of page)
-function wallCard(rel){
-  if(!rel){
-    return `<div class="wall-slot-empty"><div class="ico">◇</div><b>Empty slot</b><div>Pin a release below to feature it here</div></div>`;
-  }
+// Wall card (large format, top of page)
+function wallCard(rel, pinned){
   const [g1,g2] = palFor(rel.id);
   const tc = (rel.type||'other').toLowerCase();
   const sl = srcLabelFor(rel);
   const r = reasonFor(rel);
   return `<article class="pick-card">
-    <button class="unpin-btn" onclick="event.stopPropagation();unpinFromWall('${esc(rel.id)}')" title="Unpin">✕</button>
+    ${pinned?`<button class="unpin-btn" onclick="event.stopPropagation();unpinFromWall('${esc(rel.id)}')">Unpin</button>`:''}
     <div class="sleeve">
-      <span class="badge ${sl.cls==='crit'?'terra':sl.cls==='charting'?'yellow':sl.cls==='com'?'teal':''}">${sl.label}${rel.score?` · ${rel.score}`:''}</span>
+      <span class="badge ${sl.cls==='crit'?'terra':sl.cls==='charting'?'yellow':''}">${sl.label}</span>
       <div class="art" style="background:linear-gradient(135deg,${g1},${g2})">
         ${rel.img?`<img src="${esc(rel.img)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" onerror="this.remove()">`:''}
         <span class="art-fb">${inits(rel.title)}</span>
@@ -1171,23 +1123,20 @@ function wallCard(rel){
   </article>`;
 }
 
-// Row card (the boutique list layout)
+// Row card (the list layout)
 function rowCard(rel){
   const inLib = library.some(x => x.id === rel.id);
   const [g1,g2] = palFor(rel.id);
   const tc = (rel.type||'other').toLowerCase();
   const sl = srcLabelFor(rel);
   const r = reasonFor(rel);
-  const sc = rel.score >= 85 ? 'hi' : rel.score >= 65 ? '' : 'mid';
-  const wall = loadWall();
-  const pinned = wall.includes(rel.id);
+  const pinned = loadWall().includes(rel.id);
+  const followed = isFollowed(rel);
 
   const q = encodeURIComponent(rel.artist+' '+rel.title);
   const spUrl = `https://open.spotify.com/search/${q}/albums`;
   const amUrl = `https://music.apple.com/us/search?term=${q}`;
   const ytUrl = `https://music.youtube.com/search?q=${q}`;
-
-  // Use blurb if present, else use the reason text
   const blurbText = rel.blurb || (r?r.text:'');
 
   return `<div class="row-item${pinned?' pick':''}" data-id="${esc(rel.id)}">
@@ -1196,7 +1145,7 @@ function rowCard(rel){
         ${rel.img?`<img src="${esc(rel.img)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" onerror="this.remove()">`:''}
         <span class="art-fb">${inits(rel.title)}</span>
       </div>
-      <button class="pin-btn ${pinned?'pinned':''}" onclick="event.stopPropagation();${pinned?'unpinFromWall':'pinToWall'}('${esc(rel.id)}')" title="${pinned?'Unpin from wall':'Pin to wall'}">${pinned?'📌':'📍'}</button>
+      <button class="pin-btn ${pinned?'pinned':''}" onclick="event.stopPropagation();${pinned?'unpinFromWall':'pinToWall'}('${esc(rel.id)}')" title="${pinned?'Remove from top picks':'Add to top picks'}">${pinned?'Pinned':'Pin'}</button>
     </div>
     <div class="row-body">
       <div class="row-kicker">
@@ -1204,7 +1153,7 @@ function rowCard(rel){
         ${rel.genre?`<span class="dot">·</span><span>${esc(rel.genre)}</span>`:''}
       </div>
       <h3 class="row-title">${esc(rel.title)}</h3>
-      <div class="row-artist">${esc(rel.artist)}</div>
+      <div class="row-artist">${esc(rel.artist)}<button class="follow-link${followed?' on':''}" onclick="event.stopPropagation();toggleFollowRelease('${esc(rel.id)}')">${followed?'Following':'Follow'}</button></div>
       ${blurbText?`<div class="row-blurb">${esc(blurbText)}</div>`:''}
       <div class="row-foot">
         <span class="pip ${tc}">${esc(rel.type||'Other')}</span>
@@ -1212,12 +1161,12 @@ function rowCard(rel){
       </div>
     </div>
     <div class="row-side">
-      ${rel.score?`<div class="score-circle ${sc}">${rel.score}</div>`:'<div></div>'}
+      <div></div>
       <div class="row-actions">
-        <button class="act" onclick="window.open('${spUrl}','_blank')" title="Spotify">${ICON_SPOTIFY}</button>
-        <button class="act" onclick="window.open('${amUrl}','_blank')" title="Apple Music">${ICON_APPLE}</button>
-        <button class="act" onclick="window.open('${ytUrl}','_blank')" title="YouTube Music">${ICON_YT}</button>
-        <button class="act ${inLib?'in-lib':'solid'}" onclick="event.stopPropagation();toggleLib('${esc(rel.id)}',this)" title="${inLib?'In library':'Add to library'}">${inLib?ICON_CHECK:ICON_PLUS}</button>
+        <a class="act" href="${spUrl}" target="_blank" rel="noopener" title="Search on Spotify">${ICON_SPOTIFY}</a>
+        <a class="act" href="${amUrl}" target="_blank" rel="noopener" title="Search on Apple Music">${ICON_APPLE}</a>
+        <a class="act" href="${ytUrl}" target="_blank" rel="noopener" title="Search on YouTube Music">${ICON_YT}</a>
+        <button class="act ${inLib?'in-lib':'solid'}" onclick="event.stopPropagation();toggleLib('${esc(rel.id)}',this)" title="${inLib?'In library':'Save to library'}">${inLib?ICON_CHECK:ICON_PLUS}</button>
       </div>
     </div>
   </div>`;
@@ -1230,250 +1179,236 @@ function skelRow(){
 
 // ─── BROWSE ──────────────────────────────────────────────────────────────────
 async function loadBrowse(force=false){
-  if(!force && releases.length){ renderBrowse(); return; }
-  document.getElementById('list-body').innerHTML = Array(8).fill('').map(skelRow).join('');
-  document.getElementById('wall-section').style.display = 'none';
-  showStatus(`<span class="spin"></span> Loading the stacks…`);
+  if(!force && releases.length){ refresh(); return; }
+  $('list-body').innerHTML = Array(8).fill('').map(skelRow).join('');
+  $('wall-section').style.display = 'none';
+  showStatus(`<span class="spin"></span> Loading…`);
   setHeroDate();
 
   try{
     const data = await loadData();
     releases = data.releases;
-    editorial = [];
-
     updateCounts();
-    buildGenreSidebar();
-    renderBrowse();
+    refresh();
+    renderAlert();
 
     const gen = new Date(data.generated);
-    document.getElementById('hero-updated').textContent =
-      `updated ${gen.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;
-    const srcs = Object.entries(data.sources||{});
-    const okN = srcs.filter(([,v])=>v.ok).length;
-    const bad = srcs.filter(([,v])=>!v.ok).map(([k])=>k);
-    document.getElementById('hero-source-count').textContent = `${okN} of ${srcs.length} sources live`;
-    document.getElementById('issue-count').textContent = `${releases.length} records`;
-    showStatus(`<b>${releases.length}</b> records of ${data.total} this fortnight · ranked by charts + press`
-      + (bad.length ? ` · <span style="color:var(--terra)">down: ${bad.join(', ')}</span>` : ''));
+    $('hero-updated').textContent = `Data from ${gen.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;
+    const bad = Object.entries(data.sources||{}).filter(([,v])=>!v.ok).map(([k])=>k);
+    $('hero-source-count').textContent = bad.length ? `Not loading: ${bad.join(', ')}` : '';
+    $('issue-count').textContent = `${releases.length} releases`;
+    showStatus('');
   } catch(e){
-    showStatus(`<span style="color:var(--terra)">Error loading: ${e.message}</span>`);
+    showStatus(`<span style="color:var(--terra)">Couldn't load releases: ${esc(e.message)}. Try Reload.</span>`);
   }
 }
 
 function setHeroDate(){
   const d = new Date();
-  const f = d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-  const issue = Math.ceil((d.getDate()+(new Date(d.getFullYear(),d.getMonth(),1).getDay()))/7);
-  document.getElementById('hero-date').textContent = f;
-  document.getElementById('issue-date').textContent = d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
-  document.getElementById('vol-meta').textContent = `Vol III · Issue ${17}`;
+  $('hero-date').textContent = d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  $('issue-date').textContent = d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
 }
 
-function applyFilters(list){
-  const q = (searchQ||'').toLowerCase().trim();
-  return list.filter(r=>{
-    if(typeF !== 'all' && r.type !== typeF) return false;
-    if(lensF === 'charting' && !r.rank) return false;
-    if(lensF === 'new' && !r.isNew) return false;
-    if(lensF === 'community' && !(r.press&&r.press.length)) return false;
-    if(lensF === 'scored' && !((r.press&&r.press.length>=2) || (r.rank && r.press&&r.press.length))) return false;
-    if(genreF !== 'all' && r.genre !== genreF) return false;
-    if(lensF !== 'charting' && lensF !== 'community'){
-      if(dateFrom && r.dateRaw && r.dateRaw < dateFrom) return false;
-      if(dateTo && r.dateRaw && r.dateRaw > dateTo) return false;
-    }
-    if(q && !((r.title+' '+r.artist+' '+(r.genre||'')).toLowerCase().includes(q))) return false;
-    return true;
-  });
+// ─── FILTERS ─────────────────────────────────────────────────────────────────
+// One place for state, one function (passes) that applies it, and a visible way back.
+const DEFAULT_VIEW = { lens:'all', type:'all', days:14, genre:'all', q:'' };
+let view = { ...DEFAULT_VIEW };
+const LENSES = [
+  ['all',      'Everything',                ()=>true],
+  ['charting', 'On the charts',             r=>!!r.rank],
+  ['press',    'In the press',              r=>hasPress(r)],
+  ['both',     'Charting and in the press', r=>!!r.rank && hasPress(r)],
+  ['following','From artists you follow',   r=>isFollowed(r)],
+];
+const TYPES = [['all','All'],['Album','Albums'],['EP','EPs'],['Single','Singles'],['Reissue','Reissues']];
+const DAYS  = [[14,'Last 14 days'],[7,'Last 7 days']];
+const labelOf = (list,k) => (list.find(x=>x[0]===k)||[])[1] || k;
+const isDefault = () => Object.keys(DEFAULT_VIEW).every(k => view[k] === DEFAULT_VIEW[k]);
+
+function typeOk(r,t){ return t==='all' || (t==='Reissue' ? !!r.reissue : (r.type===t && !r.reissue)); }
+function passes(r, skip){
+  if(skip!=='lens'){ const l = LENSES.find(x=>x[0]===view.lens); if(l && !l[2](r)) return false; }
+  if(skip!=='type' && !typeOk(r, view.type)) return false;
+  if(skip!=='days' && view.days && daysAgo(r) > view.days) return false;
+  if(skip!=='genre' && view.genre!=='all' && r.genre!==view.genre) return false;
+  if(skip!=='q' && view.q){
+    const hay = norm(r.title+' '+r.artist+' '+(r.genre||''));
+    if(!norm(view.q).split(' ').every(w=>hay.includes(w))) return false;
+  }
+  return true;
 }
+
+function filterPanelHTML(){
+  const opt = (f,v,label,n,on) =>
+    `<button class="opt${on?' on':''}${n===0&&!on?' zero':''}" data-f="${f}" data-v="${esc(v)}"><span>${esc(label)}</span><span class="n">${n}</span></button>`;
+  const count = (skip, test) => releases.filter(r=>passes(r,skip) && test(r)).length;
+
+  let h = `<button class="reset-btn" data-reset ${isDefault()?'disabled':''}>Show everything</button>`;
+
+  h += `<div class="sb-h">Show</div><div class="opt-list">`;
+  for(const [k,label,test] of LENSES){
+    if(k==='following' && !myArtists.length) continue;
+    h += opt('lens',k,label,count('lens',test),view.lens===k);
+  }
+  h += `</div><div class="sb-h">Format</div><div class="opt-list">`;
+  for(const [k,label] of TYPES) h += opt('type',k,label,count('type',r=>typeOk(r,k)),view.type===k);
+  h += `</div><div class="sb-h">Released</div><div class="opt-list">`;
+  for(const [k,label] of DAYS) h += opt('days',k,label,count('days',r=>!k||daysAgo(r)<=k),view.days===k);
+  h += `</div>`;
+
+  const map = {};
+  releases.forEach(r=>{ if(r.genre && passes(r,'genre')) map[r.genre] = (map[r.genre]||0)+1; });
+  const genres = Object.entries(map).sort((a,b)=>b[1]-a[1]);
+  if(view.genre!=='all' && !map[view.genre]) genres.push([view.genre,0]);
+  const known = releases.filter(r=>r.genre).length;
+  h += `<div class="sb-h">Genre</div><div class="opt-list">` + genres.map(([g,n])=>opt('genre',g,g,n,view.genre===g)).join('') + `</div>`;
+  h += `<div class="fnote">Only ${known} of ${releases.length} releases have a genre so far. The rest show up under Everything.</div>`;
+  return h;
+}
+
+function renderFilters(){
+  const html = filterPanelHTML();
+  $('filters-desktop').innerHTML = html;
+  $('filters-mobile').innerHTML = html;
+}
+
+function renderActiveBar(){
+  const el = $('active-bar');
+  const chips = [];
+  if(view.lens!=='all')  chips.push(['lens',  labelOf(LENSES,view.lens)]);
+  if(view.type!=='all')  chips.push(['type',  labelOf(TYPES,view.type)]);
+  if(view.days!==DEFAULT_VIEW.days) chips.push(['days', labelOf(DAYS,view.days)]);
+  if(view.genre!=='all') chips.push(['genre', view.genre]);
+  if(view.q)             chips.push(['q', `"${view.q}"`]);
+  if(!chips.length){ el.style.display='none'; el.innerHTML=''; return; }
+  const n = releases.filter(r=>passes(r)).length;
+  el.style.display = 'flex';
+  el.innerHTML = `<span class="ab-count">${n} of ${releases.length}</span>`
+    + chips.map(([k,t])=>`<button class="chip" data-clear="${k}" title="Remove this filter">${esc(t)} <i>×</i></button>`).join('')
+    + `<button class="ab-reset" data-reset>Show everything</button>`;
+}
+
+function refresh(){
+  shown = PAGE;
+  renderFilters();
+  renderActiveBar();
+  if(activeTab==='browse') renderBrowse();
+}
+
+function setFilter(k, v){
+  view[k] = (k==='genre' && view.genre===v) ? 'all' : v;
+  closeDrawer();
+  if(activeTab!=='browse') gotoTab('browse');
+  refresh();
+}
+function clearFilter(k){
+  view[k] = DEFAULT_VIEW[k];
+  if(k==='q') $('browse-q').value = '';
+  refresh();
+}
+function resetFilters(){
+  view = { ...DEFAULT_VIEW };
+  $('browse-q').value = '';
+  $('sort-sel').value = 'buzz';
+  closeDrawer();
+  gotoTab('browse');
+  refresh();
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+function onSearch(v){
+  view.q = v.trim();
+  if(activeTab!=='browse') gotoTab('browse');
+  refresh();
+}
+
+document.addEventListener('click', e=>{
+  const o = e.target.closest('[data-f]');
+  if(o){ setFilter(o.dataset.f, o.dataset.f==='days' ? Number(o.dataset.v) : o.dataset.v); return; }
+  if(e.target.closest('[data-reset]')){ resetFilters(); return; }
+  const c = e.target.closest('[data-clear]');
+  if(c) clearFilter(c.dataset.clear);
+});
 
 function sortReleases(list){
-  const mode = document.getElementById('sort-sel')?.value || 'buzz';
+  const mode = $('sort-sel')?.value || 'buzz';
   const c = [...list];
-  if(mode==='alpha')  return c.sort((a,b)=>a.title.localeCompare(b.title));
-  if(mode==='artist') return c.sort((a,b)=>a.artist.localeCompare(b.artist));
-  if(mode==='release') return c.sort((a,b)=>{
-    if(a.isNew && !b.isNew) return -1;
-    if(!a.isNew && b.isNew) return 1;
-    return (b.dateRaw||'').localeCompare(a.dateRaw||'');
-  });
-  // buzz (default) — already sorted by mergeAll, but re-sort in case list was filtered
+  if(mode==='alpha')   return c.sort((a,b)=>a.title.localeCompare(b.title));
+  if(mode==='artist')  return c.sort((a,b)=>a.artist.localeCompare(b.artist));
+  if(mode==='release') return c.sort((a,b)=>(b.dateRaw||'').localeCompare(a.dateRaw||'') || (b.buzz||0)-(a.buzz||0));
   return c.sort((a,b)=>(b.buzz||0)-(a.buzz||0));
 }
 
 function renderBrowse(){
-  const filtered = sortReleases(applyFilters(releases));
-  const wallSec = document.getElementById('wall-section');
-  const listEl  = document.getElementById('list-body');
+  const filtered = sortReleases(releases.filter(r=>passes(r)));
+  const wallSec = $('wall-section');
+  const listEl  = $('list-body');
+  const sortMode = $('sort-sel')?.value || 'buzz';
 
   if(!filtered.length){
     wallSec.style.display = 'none';
+    $('more-row').hidden = true;
+    $('stacks-count').textContent = '';
     listEl.innerHTML = `<div class="empty">
-      <div class="e-title">Nothing matched</div>
-      <div class="e-sub">Try a different filter or search term.</div>
-      <button class="tool-btn" style="margin-top:8px;padding:10px 16px" onclick="resetFilters()">Reset filters</button>
+      <div class="e-title">Nothing matches</div>
+      <div class="e-sub">${isDefault() ? 'No releases loaded yet.' : 'That combination of filters leaves nothing. Take one off, or start over.'}</div>
+      <button class="tool-btn solid" style="margin-top:8px" onclick="resetFilters()">Show everything</button>
     </div>`;
     return;
   }
 
-  // Determine if we should show the wall (only on the default unfiltered "Everything" view)
-  const suppressWall = lensF !== 'all' || dateCustomized || searchQ || genreF !== 'all';
-  const wallIds = loadWall();
-  let wallReleases = wallIds.map(id => releases.find(r=>r.id===id)).filter(Boolean);
-
-  if(!suppressWall && wallReleases.length === 0){
-    // Auto-populate wall with top 3 featured releases on first load
-    const auto = filtered.filter(isFeatured).slice(0, 3);
-    if(auto.length >= 1){
-      wallReleases = auto;
-      saveWall(auto.map(r=>r.id));
-    }
+  // Top picks only on the plain view. Your pins first, then the best-ranked album or EP
+  // that has artwork and is either charting or in the press.
+  const showWall = isDefault() && sortMode==='buzz';
+  let wall = [];
+  if(showWall){
+    const pins = loadWall().map(id=>releases.find(r=>r.id===id)).filter(Boolean);
+    const pinIds = new Set(pins.map(r=>r.id));
+    const auto = filtered.filter(r=>!pinIds.has(r.id) && r.type!=='Single' && !r.reissue && r.img && (r.rank||hasPress(r))).slice(0, 3-pins.length);
+    wall = [...pins.map(r=>[r,true]), ...auto.map(r=>[r,false])].slice(0,3);
+    saveWall(pins.map(r=>r.id));   // drop pins that have aged out of the data
   }
-
-  if(!suppressWall && wallReleases.length){
+  if(wall.length){
     wallSec.style.display = 'block';
-    const wallHtml = [0,1,2].map(i => wallCard(wallReleases[i] || null)).join('');
-    document.getElementById('wall').innerHTML = wallHtml;
-    document.getElementById('wall-count').textContent = `${wallReleases.length} of 3 picks · hover any record below and tap 📍 to pin`;
-  } else {
-    wallSec.style.display = 'none';
-  }
+    $('wall').innerHTML = wall.map(([r,p])=>wallCard(r,p)).join('');
+    const np = wall.filter(([,p])=>p).length;
+    $('wall-count').textContent = np ? `${np} pinned by you` : 'Highest charting or most covered';
+  } else wallSec.style.display = 'none';
 
-  // The Stacks (full list, excluding wall items)
-  const wallIdSet = new Set(wallReleases.map(r=>r.id));
-  const stacksList = suppressWall ? filtered : filtered.filter(r => !wallIdSet.has(r.id));
-  const sortMode = document.getElementById('sort-sel')?.value || 'buzz';
-  document.getElementById('stacks-count').textContent = `${stacksList.length} records · sorted ${
-    sortMode === 'alpha' ? 'alphabetically' :
-    sortMode === 'artist' ? 'by artist' :
-    sortMode === 'release' ? 'newest first' : 'by buzz'}`;
-  listEl.innerHTML = stacksList.map(rowCard).join('');
+  const wallIds = new Set(wall.map(([r])=>r.id));
+  const stacks = filtered.filter(r=>!wallIds.has(r.id));
+  $('stacks-title').textContent = isDefault() ? 'All releases' : 'Results';
+  $('stacks-count').textContent = `${stacks.length} ${stacks.length===1?'release':'releases'}, ${
+    sortMode==='alpha' ? 'by title' : sortMode==='artist' ? 'by artist' : sortMode==='release' ? 'newest first' : 'top ranked first'}`;
+  listEl.innerHTML = stacks.slice(0, shown).map(rowCard).join('');
+  const more = $('more-row');
+  more.hidden = stacks.length <= shown;
+  more.querySelector('button').textContent = `Show ${Math.min(PAGE, stacks.length-shown)} more`;
 }
+function showMore(){ shown += PAGE; renderBrowse(); }
 
 function pinToWall(id){
-  let w = loadWall().filter(x=>x!==id);
-  w.unshift(id);
-  saveWall(w);
-  toast(`Pinned to wall`);
-  renderBrowse();
+  const w = loadWall().filter(x=>x!==id); w.unshift(id); saveWall(w);
+  toast('Pinned to top picks');
+  refreshViews();
 }
-function unpinFromWall(id){
-  const w = loadWall().filter(x=>x!==id);
-  saveWall(w);
-  renderBrowse();
+function unpinFromWall(id){ saveWall(loadWall().filter(x=>x!==id)); refreshViews(); }
+function refreshViews(){
+  if(activeTab==='browse') renderBrowse();
+  if(activeTab==='myartists') renderArtists();
+  if(activeTab==='foryou') renderForYou();
+  if(activeTab==='library') renderLibrary();
 }
 
-function showStatus(html){ document.getElementById('status-bar').innerHTML = html; }
+function showStatus(html){ $('status-bar').innerHTML = html; }
 
-// ─── COUNTS / LENS ────────────────────────────────────────────────────────────
-function lensCount(lens){
-  if(lens==='all')       return releases.length;
-  if(lens==='charting')  return releases.filter(r=>r.rank).length;
-  if(lens==='new')       return releases.filter(r=>r.isNew).length;
-  if(lens==='community') return releases.filter(r=>r.press&&r.press.length).length;
-  if(lens==='scored')    return releases.filter(r=>(r.press&&r.press.length>=2)||(r.rank&&r.press&&r.press.length)).length;
-  return 0;
-}
 function updateCounts(){
-  ['all','charting','new','community','scored'].forEach(l=>{
-    const el = document.getElementById('lc-'+l);
-    if(el) el.textContent = lensCount(l);
-  });
-  document.getElementById('lib-count').textContent = library.length;
-  document.getElementById('lib-count2').textContent = library.length;
-  document.getElementById('artist-count').textContent = myArtists.length;
+  $('lib-count').textContent = library.length;
+  $('lib-count2').textContent = library.length;
+  $('artist-count').textContent = myArtists.length;
+  const n = unseenHits().length;
+  document.querySelectorAll('.nav-badge').forEach(b=>{ b.hidden = !n; b.textContent = n; });
+  document.title = (n ? `(${n}) ` : '') + 'KazPicks: new music this week';
 }
-
-function setLens(lens, el){
-  lensF = lens;
-  document.querySelectorAll('.lens').forEach(l=>l.classList.remove('on'));
-  el.classList.add('on');
-  if(activeTab==='browse') renderBrowse();
-  closeDrawer();
-}
-
-// ─── SEARCH / FILTERS ────────────────────────────────────────────────────────
-function onSearch(v){ searchQ = v; if(activeTab==='browse') renderBrowse(); }
-
-function setType(v, el){
-  typeF = v;
-  document.querySelectorAll('#format-tags .tag').forEach(t=>t.classList.remove('on'));
-  el.classList.add('on');
-  if(activeTab==='browse') renderBrowse();
-}
-
-function setDatePreset(days, el){
-  document.querySelectorAll('#date-presets .tag').forEach(t=>t.classList.remove('on'));
-  el.classList.add('on');
-  dateCustomized = (days !== 7);
-  if(days === 0){ dateFrom = ''; dateTo = ''; }
-  else {
-    const to = new Date();
-    const from = new Date(+to - days*864e5);
-    dateTo = to.toISOString().slice(0,10);
-    dateFrom = from.toISOString().slice(0,10);
-  }
-  if(activeTab==='browse') renderBrowse();
-}
-
-function initDatePicker(){
-  document.querySelectorAll('#date-presets .tag').forEach(t=>t.classList.remove('on'));
-  const w = document.querySelector('#date-presets .tag[data-days="7"]');
-  if(w) w.classList.add('on');
-  const to = new Date();
-  const from = new Date(+to - 7*864e5);
-  dateTo = to.toISOString().slice(0,10);
-  dateFrom = from.toISOString().slice(0,10);
-}
-
-function resetFilters(){
-  typeF='all'; lensF='all'; genreF='all'; searchQ=''; dateCustomized=false;
-  document.querySelectorAll('.tag').forEach(t=>t.classList.remove('on'));
-  document.querySelectorAll('.lens').forEach(l=>l.classList.remove('on'));
-  document.querySelector('.lens[data-lens="all"]')?.classList.add('on');
-  document.querySelector('#format-tags .tag[data-type="all"]')?.classList.add('on');
-  initDatePicker();
-  document.getElementById('browse-q').value = '';
-  buildGenreSidebar();
-  if(activeTab !== 'browse') gotoTab('browse', document.querySelector('.dnav a'));
-  else renderBrowse();
-}
-
-// Genre sidebar
-function buildGenreSidebar(){
-  const base = releases.filter(r=>{
-    if(typeF !== 'all' && r.type !== typeF) return false;
-    if(lensF === 'charting' && !r.rank) return false;
-    if(lensF === 'new' && !r.isNew) return false;
-    if(lensF === 'community' && !(r.press&&r.press.length)) return false;
-    if(lensF === 'scored' && !((r.press&&r.press.length>=2) || (r.rank && r.press&&r.press.length))) return false;
-    if(dateFrom && r.dateRaw && r.dateRaw < dateFrom) return false;
-    if(dateTo   && r.dateRaw && r.dateRaw > dateTo)   return false;
-    return r.genre;
-  });
-  const el = document.getElementById('genre-sb');
-  if(!base.length){
-    el.innerHTML = `<span class="tag" style="opacity:0.5">No genre data</span>`;
-    return;
-  }
-  const map = {};
-  base.forEach(r=>{ map[r.genre] = (map[r.genre]||0)+1; });
-  const genres = Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,12);
-  let h = `<span class="tag${genreF==='all'?' on':''}" data-genre="all">All <span style="opacity:0.6;margin-left:3px">${base.length}</span></span>`;
-  for(const [g,c] of genres){
-    h += `<span class="tag${genreF===g?' on':''}" data-genre="${esc(g)}">${esc(g)} <span style="opacity:0.6;margin-left:3px">${c}</span></span>`;
-  }
-  el.innerHTML = h;
-  el.querySelectorAll('.tag').forEach(t=>{
-    t.addEventListener('click', ()=>{
-      genreF = t.dataset.genre;
-      el.querySelectorAll('.tag').forEach(x=>x.classList.remove('on'));
-      t.classList.add('on');
-      if(activeTab==='browse') renderBrowse();
-    });
-  });
-}
-
 
 // ─── LIBRARY ──────────────────────────────────────────────────────────────────
 function toggleLib(id, btn){
@@ -1490,69 +1425,125 @@ function toggleLib(id, btn){
     btn.className = `act ${inLib?'in-lib':'solid'}`;
     btn.title = inLib ? 'In library' : 'Add to library';
   }
-  if(activeTab === 'library') renderLibrary();
-  if(activeTab === 'browse')  renderBrowse();
+  refreshViews();
 }
 
 function renderLibrary(){
   const el = document.getElementById('library-body');
   document.getElementById('lib-count2').textContent = library.length;
   if(!library.length){
-    el.innerHTML = `<div class="empty"><div class="e-title">Library is empty</div><div class="e-sub">Browse the stacks and tap ⊕ on any record to save it here.</div></div>`;
+    el.innerHTML = `<div class="empty"><div class="e-title">Nothing saved yet</div><div class="e-sub">Tap the plus on any release to save it here.</div></div>`;
     return;
   }
   el.innerHTML = `<div class="list">${library.map(rowCard).join('')}</div>`;
 }
 
-// ─── ARTISTS ──────────────────────────────────────────────────────────────────
-function renderArtists(){
-  const el = document.getElementById('artists-body');
-  document.getElementById('artist-count').textContent = myArtists.length;
-  const norm = s => (s||'').toLowerCase();
+// ─── FOLLOWING + ALERTS ──────────────────────────────────────────────────────
+// "Alert" here means: releases by followed artists that you haven't been shown yet.
+// They surface on the next visit as a banner, a badge on Artists, and a lens in the sidebar.
+const SEEN_KEY = 'wl_seen';
+const followedHits = () => releases.filter(isFollowed);
+function unseenHits(){
+  if(!myArtists.length) return [];
+  const seen = new Set(safeJSON(SEEN_KEY, []));
+  return followedHits().filter(r=>!seen.has(r.id));
+}
+function markSeen(){
+  const seen = new Set(safeJSON(SEEN_KEY, []));
+  followedHits().forEach(r=>seen.add(r.id));
+  localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-500)));
+  updateCounts();
+  renderAlert();
+}
+function renderAlert(){
+  const el = $('alert-banner');
+  const hits = unseenHits();
+  if(!hits.length){ el.hidden = true; return; }
+  const names = [...new Set(hits.map(r=>r.artist))];
+  const who = names.length<=2 ? names.join(' and ') : `${names.slice(0,2).join(', ')} and ${names.length-2} more`;
+  el.hidden = false;
+  el.innerHTML = `<span><b>${hits.length} new ${hits.length===1?'release':'releases'}</b> from artists you follow: ${esc(who)}.</span>
+    <button class="tool-btn" onclick="seeAlerts()">See ${hits.length===1?'it':'them'}</button>
+    <button class="x" onclick="markSeen()">Dismiss</button>`;
+}
+function seeAlerts(){
+  view = { ...DEFAULT_VIEW, lens:'following' };
+  $('browse-q').value = '';
+  gotoTab('browse');
+  refresh();
+  markSeen();
+}
 
-  if(!myArtists.length){
-    el.innerHTML = `<div class="empty">
-      <div class="e-title">No artists yet</div>
-      <div class="e-sub">Follow artists you love. We'll flag new releases by them and use them to power your For You feed.</div>
-      <button class="tool-btn solid" style="margin-top:12px" onclick="openArtistModal()">⊕ Follow Artists</button>
-    </div>`;
-    document.getElementById('artist-rel-sec').style.display = 'none';
-    return;
-  }
-
-  // Render artists as a row-card-like grid
-  let h = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;">';
-  myArtists.forEach(a=>{
-    const [g1,g2] = palFor(a.name);
-    const artRels = releases.filter(r => norm(r.artist) === norm(a.name));
-    h += `<div style="display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--rule);border-radius:8px;background:var(--paper-2);${artRels.length?'border-color:var(--terra);':''}">
-      <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,${g1},${g2});display:flex;align-items:center;justify-content:center;font-family:'Roboto Slab',serif;font-weight:900;color:rgba(255,255,255,0.7);font-size:16px;flex-shrink:0;">${inits(a.name)}</div>
-      <div style="flex:1;min-width:0;">
-        <div style="font-family:'Roboto Slab',serif;font-weight:700;font-size:14px;color:var(--ink);">${esc(a.name)}</div>
-        <div style="font-family:'Courier Prime',monospace;font-size:10px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.05em;margin-top:2px;">${a.genre?esc(a.genre)+' · ':''}${artRels.length?`<b style="color:var(--terra)">${artRels.length} new</b>`:'no new releases'}</div>
-      </div>
-      <button onclick="removeArtist('${esc(a.name)}')" style="background:transparent;border:1px solid var(--rule);color:var(--ink-soft);width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:13px;">✕</button>
-    </div>`;
-  });
-  h += `<div onclick="openArtistModal()" style="display:flex;align-items:center;justify-content:center;padding:18px;border:1.5px dashed var(--rule);border-radius:8px;cursor:pointer;color:var(--ink-soft);font-family:'Courier Prime',monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">+ Add more</div>`;
-  h += '</div>';
-  el.innerHTML = h;
-
-  // New from your artists section
-  const artRels = releases.filter(r => myArtists.some(a => norm(r.artist) === norm(a.name)));
-  const sec = document.getElementById('artist-rel-sec');
-  if(artRels.length){
-    sec.style.display = 'block';
-    document.getElementById('artist-rel-grid').innerHTML = artRels.map(rowCard).join('');
+function saveArtists(){
+  _fs = null;
+  localStorage.setItem('wl_artists', JSON.stringify(myArtists));
+  updateCounts(); renderAlert();
+  if(!isDefault() || releases.length) renderFilters();
+}
+function followArtist(a){
+  if(myArtists.some(x => (a.mbid && x.mbid===a.mbid) || norm(x.name)===norm(a.name))) return false;
+  myArtists.push(a);
+  saveArtists();
+  return true;
+}
+function unfollowArtist(name){
+  myArtists = myArtists.filter(a => a.name !== name);
+  saveArtists();
+  if(view.lens==='following' && !myArtists.length) view.lens = 'all';
+  renderActiveBar();
+  refreshViews();
+}
+function toggleFollowRelease(id){
+  const rel = releases.find(r=>r.id===id) || library.find(r=>r.id===id);
+  if(!rel) return;
+  if(isFollowed(rel)){
+    const f = followSets();
+    const hit = myArtists.find(a => (a.mbid && (rel.artistIds||[]).includes(a.mbid)) || norm(a.name)===norm(rel.artist));
+    if(hit) unfollowArtist(hit.name);
+    toast(`Unfollowed <b>${esc(rel.artist)}</b>`);
   } else {
-    sec.style.display = 'none';
+    followArtist({ name: rel.artist, mbid: (rel.artistIds||[])[0] || null, genre: rel.genre || null });
+    toast(`Following <b>${esc(rel.artist)}</b>`);
+    markSeen();   // you're looking at it right now
+    refreshViews();
   }
 }
 
-function removeArtist(name){
-  myArtists = myArtists.filter(a => a.name !== name);
-  localStorage.setItem('wl_artists', JSON.stringify(myArtists));
-  renderArtists();
+function renderArtists(){
+  const el = $('artists-body');
+  $('artist-count').textContent = myArtists.length;
+
+  if(!myArtists.length){
+    el.innerHTML = `<div class="empty">
+      <div class="e-title">You aren't following anyone yet</div>
+      <div class="e-sub">Tap Follow next to any artist on the Browse page, or search for one by name.</div>
+      <button class="tool-btn solid" style="margin-top:12px" onclick="openArtistModal()">Follow an artist</button>
+    </div>`;
+    $('artist-rel-sec').style.display = 'none';
+    return;
+  }
+
+  let h = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;">';
+  myArtists.forEach(a=>{
+    const [g1,g2] = palFor(a.name);
+    const n = releases.filter(r => isFollowed(r) && ((r.artistIds||[]).includes(a.mbid) || norm(r.artist)===norm(a.name))).length;
+    h += `<div style="display:flex;gap:14px;align-items:center;padding:14px;border:1px solid ${n?'var(--terra)':'var(--rule)'};border-radius:8px;background:var(--paper-2);">
+      <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,${g1},${g2});display:flex;align-items:center;justify-content:center;font-family:'Roboto Slab',serif;font-weight:900;color:rgba(255,255,255,0.7);font-size:16px;flex-shrink:0;">${inits(a.name)}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-family:'Roboto Slab',serif;font-weight:700;font-size:14px;color:var(--ink);">${esc(a.name)}</div>
+        <div style="font-family:'Courier Prime',monospace;font-size:10px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.05em;margin-top:2px;">${a.genre?esc(a.genre)+' · ':''}${n?`<b style="color:var(--terra)">${n} new</b>`:'nothing new'}</div>
+      </div>
+      <button class="follow-link on" style="margin:0" onclick="unfollowArtist('${esc(a.name).replace(/'/g,"\\'")}')">Unfollow</button>
+    </div>`;
+  });
+  h += `<div onclick="openArtistModal()" style="display:flex;align-items:center;justify-content:center;padding:18px;border:1.5px dashed var(--rule);border-radius:8px;cursor:pointer;color:var(--ink-soft);font-family:'Courier Prime',monospace;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;">Follow another</div>`;
+  h += '</div>';
+  el.innerHTML = h;
+
+  const rels = sortReleases(followedHits());
+  const sec = $('artist-rel-sec');
+  if(rels.length){ sec.style.display = 'block'; $('artist-rel-grid').innerHTML = rels.map(rowCard).join(''); }
+  else sec.style.display = 'none';
 }
 
 // ─── ARTIST SEARCH (MusicBrainz) ─────────────────────────────────────────────
@@ -1560,17 +1551,16 @@ let aTimer = null;
 let currentSearchResults = [];
 function debouncedArtistSearch(q){
   clearTimeout(aTimer);
-  if(!q.trim()){ document.getElementById('artist-results').innerHTML = ''; return; }
+  if(!q.trim()){ $('artist-results').innerHTML = ''; return; }
   aTimer = setTimeout(()=>runArtistSearch(q), 400);
 }
-
 async function runArtistSearch(q){
-  const el = document.getElementById('artist-results');
-  el.innerHTML = `<div class="lr"><span class="spin"></span> Searching MusicBrainz…</div>`;
+  const el = $('artist-results');
+  el.innerHTML = `<div class="lr"><span class="spin"></span> Searching…</div>`;
   const results = await mbSearchArtist(q);
   const fresh = results.filter(a => !myArtists.some(m => m.mbid === a.mbid));
   if(!fresh.length){
-    el.innerHTML = `<div style="padding:14px;font-family:'Roboto Slab',serif;font-size:13px;color:var(--ink-soft);">${results.length?'All results already followed.':'No artists found.'}</div>`;
+    el.innerHTML = `<div style="padding:14px;font-family:'Roboto Slab',serif;font-size:13px;color:var(--ink-soft);">${results.length?'You already follow all of these.':'No artists found.'}</div>`;
     return;
   }
   currentSearchResults = fresh;
@@ -1584,144 +1574,88 @@ async function runArtistSearch(q){
         <div class="sr-name">${esc(a.name)}</div>
         <div class="sr-meta">${esc(meta)}${top?` · ${esc(top)}`:''}</div>
       </div>
-      <button class="sr-add" onclick="followArtistById('${esc(a.mbid)}')">+ Follow</button>
+      <button class="sr-add" onclick="followFromSearch('${esc(a.mbid)}')">Follow</button>
     </div>`;
   }).join('');
 }
-
-function followArtistById(mbid){
+function followFromSearch(mbid){
   const a = currentSearchResults.find(x => x.mbid === mbid);
-  if(a) followArtist({ name: a.name, mbid: a.mbid, area: a.area, genre: a.tags[0] || null });
-}
-
-function followArtist(a){
-  if(!myArtists.some(x => x.mbid === a.mbid)){
-    myArtists.push(a);
-    localStorage.setItem('wl_artists', JSON.stringify(myArtists));
-    toast(`Following <b>${a.name}</b>`);
-  }
-  document.getElementById('artist-results').innerHTML = '';
-  document.getElementById('artist-q').value = '';
+  if(!a) return;
+  followArtist({ name:a.name, mbid:a.mbid, genre: a.tags.map(bucketGenre).find(Boolean) || null });
+  toast(`Following <b>${esc(a.name)}</b>`);
+  $('artist-results').innerHTML = ''; $('artist-q').value = '';
   closeOv('ov-artists');
-  renderArtists();
-  updateCounts();
+  refreshViews();
 }
 
-// ─── FOR YOU ──────────────────────────────────────────────────────────────────
-let mbReleasesCache = (()=>{ try { return JSON.parse(localStorage.getItem('wl_mb_cache')||'{}'); } catch { return {}; } })();
-const MB_CACHE_TTL = 6 * 3600 * 1000;
-function mbCacheGet(mbid){
-  const e = mbReleasesCache[mbid];
-  if(!e) return null;
-  if(Date.now() - e.ts > MB_CACHE_TTL){ delete mbReleasesCache[mbid]; return null; }
-  return e.releases;
+// ─── FOR YOU ─────────────────────────────────────────────────────────────────
+// Picks come from two things you control: genres you tick, and the genres of artists you follow.
+let interests = safeJSON('wl_genres', []);
+function toggleInterest(g){
+  interests = interests.includes(g) ? interests.filter(x=>x!==g) : [...interests, g];
+  localStorage.setItem('wl_genres', JSON.stringify(interests));
+  renderForYou();
 }
-function mbCacheSet(mbid, rels){
-  mbReleasesCache[mbid] = { releases: rels, ts: Date.now() };
-  try { localStorage.setItem('wl_mb_cache', JSON.stringify(mbReleasesCache)); } catch {}
-}
+function renderForYou(){
+  const counts = {};
+  releases.forEach(r=>{ if(r.genre && !r.reissue) counts[r.genre] = (counts[r.genre]||0)+1; });
+  const all = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  $('interest-chips').innerHTML = all.map(([g,n])=>
+    `<span class="tag${interests.includes(g)?' on-int':''}" onclick="toggleInterest('${esc(g).replace(/'/g,"\\'")}')">${esc(g)} <span style="opacity:0.6;margin-left:3px">${n}</span></span>`).join('')
+    || '<span class="fy-note">Genres appear once releases load.</span>';
 
-async function buildRecs(){
-  if(!myArtists.length) return;
-  const el = document.getElementById('recs-body');
-  const mbArtists = myArtists.filter(a => a.mbid);
-  if(!mbArtists.length){
-    el.innerHTML = `<div class="empty"><div class="e-title">Need MusicBrainz data</div><div class="e-sub">Re-add your artists via the Follow Artists modal so we can find related acts.</div></div>`;
+  const fromArtists = {};   // genre -> first followed artist with it
+  myArtists.forEach(a=>{ if(a.genre && !fromArtists[a.genre]) fromArtists[a.genre] = a.name; });
+  const wanted = new Set([...interests, ...Object.keys(fromArtists)]);
+  const known = releases.filter(r=>r.genre).length;
+  $('fy-note').textContent = `Genre is only known for ${known} of ${releases.length} releases, so this list is shorter than the full week. Releases by artists you follow are on the Artists tab.`;
+
+  const el = $('recs-body');
+  if(!wanted.size){
+    el.innerHTML = `<div class="empty"><div class="e-title">Pick a few genres</div><div class="e-sub">Tick the genres above. Following artists also adds their genres here.</div></div>`;
     return;
   }
-
-  el.innerHTML = `<div class="lr"><span class="spin"></span> Building your custom feed…</div>`;
-  const norm = s => (s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const followedNorms = new Set(myArtists.map(a => norm(a.name)));
-
-  const candidates = [];
-  const seenIds = new Set();
-  const addCandidate = (rel, because) => {
-    if(followedNorms.has(norm(rel.artist))) return;
-    if(seenIds.has(rel.id)) return;
-    seenIds.add(rel.id);
-    candidates.push({ ...rel, because, blurb: because });
-  };
-
-  const shuffled = [...mbArtists].sort(()=>0.5-Math.random()).slice(0, 4);
-  for(const artist of shuffled){
-    const sims = await mbSimilarArtists(artist.mbid);
-    const simsShuf = sims.sort(()=>0.5-Math.random()).slice(0, 4);
-    for(const sim of simsShuf){
-      const matches = releases.filter(r => norm(r.artist) === norm(sim.name));
-      for(const rel of matches) addCandidate(rel, `Because you follow ${artist.name}`);
-      if(sim.mbid && candidates.length < 40){
-        let simRels = mbCacheGet(sim.mbid);
-        if(!simRels){
-          simRels = await mbArtistReleases(sim.mbid, 3);
-          mbCacheSet(sim.mbid, simRels);
-        }
-        for(const rel of simRels) addCandidate(rel, `Because you follow ${artist.name}`);
-      }
-    }
-  }
-
-  if(!candidates.length){
-    el.innerHTML = `<div class="empty"><div class="e-title">No recommendations yet</div><div class="e-sub">MusicBrainz didn't find related artists with recent releases. Try following a few more artists.</div></div>`;
-    return;
-  }
-
-  const picks = candidates.sort(()=>0.5-Math.random()).slice(0, 8);
-  el.innerHTML = `<div class="list">${picks.map(rowCard).join('')}</div>`;
+  const picks = sortReleases(releases.filter(r=>r.genre && wanted.has(r.genre) && !isFollowed(r) && !r.reissue && daysAgo(r)<=14))
+    .slice(0, 30)
+    .map(r => ({ ...r, blurb: interests.includes(r.genre) ? `Because you picked ${r.genre}` : `Because you follow ${fromArtists[r.genre]} (${r.genre})` }));
+  el.innerHTML = picks.length
+    ? `<div class="list">${picks.map(rowCard).join('')}</div>`
+    : `<div class="empty"><div class="e-title">Nothing yet for those genres</div><div class="e-sub">Try adding another genre, or check back after the next update.</div></div>`;
 }
 
-// ─── MUSICBRAINZ API ─────────────────────────────────────────────────────────
+// ─── MUSICBRAINZ (artist search only) ────────────────────────────────────────
 let mbQueue = Promise.resolve();
 function mbFetch(url){
   return new Promise(resolve=>{
     mbQueue = mbQueue.then(()=>new Promise(r=>setTimeout(r,1100))).then(async ()=>{
-      try{
-        const res = await fetch(url, { headers: { 'Accept':'application/json', 'User-Agent':'KazPicks/1.0' } });
-        resolve(await res.json());
-      } catch { resolve(null); }
+      try{ const res = await fetch(url, { headers:{ 'Accept':'application/json' } }); resolve(await res.json()); }
+      catch { resolve(null); }
     });
   });
 }
 async function mbSearchArtist(q){
-  const data = await mbFetch(`https://musicbrainz.org/ws/2/artist?query=artist:"${encodeURIComponent(q)}"&fmt=json`);
+  const data = await mbFetch(`https://musicbrainz.org/ws/2/artist?query=${encodeURIComponent('artist:"'+q.replace(/"/g,'')+'"')}&fmt=json&limit=10`);
   if(!data || !data.artists) return [];
   return data.artists.map(a=>({ name:a.name, mbid:a.id, type:a.type, area:a.area?.name, disambiguation:a.disambiguation, tags:(a.tags||[]).map(t=>t.name) }));
 }
-async function mbArtistReleases(mbid, limit=50){
-  const data = await mbFetch(`https://musicbrainz.org/ws/2/release-group?artist=${mbid}&fmt=json&limit=${limit}`);
-  if(!data || !data['release-groups']) return [];
-  const out = [];
-  for(const rg of data['release-groups']){
-    const dateRaw = rg['first-release-date'] || '';
-    out.push({
-      id: 'mb-'+rg.id, title: rg.title, artist: '',
-      type: rg['primary-type']==='Album'?'Album':(rg['primary-type']==='EP'?'EP':'Single'),
-      date: relDate(dateRaw), dateRaw, genre: null, score: null, source: 'mb',
-      img: `https://coverartarchive.org/release-group/${rg.id}/front-250`,
-      url: `https://musicbrainz.org/release-group/${rg.id}`,
-      isNew: dateRaw ? (Date.now()-new Date(dateRaw+'T00:00:00').getTime()) < 28*86400000 : false,
-    });
-  }
-  return out;
-}
-async function mbSimilarArtists(mbid){
-  const data = await mbFetch(`https://musicbrainz.org/ws/2/artist/${mbid}?inc=artist-rels&fmt=json`);
-  if(!data || !data.relations) return [];
-  return data.relations.filter(r=>r['target-type']==='artist').map(r=>({ name:r.artist.name, mbid:r.artist.id }));
+
+// ─── EDITOR'S NOTE ───────────────────────────────────────────────────────────
+// Text lives in data/note.json. Edit it on GitHub and the page picks it up.
+async function loadNote(){
+  try{
+    const r = await fetch('data/note.json?t=' + Math.floor(Date.now()/60000), {cache:'no-store'});
+    if(!r.ok) return;
+    const n = await r.json();
+    if(!n.body) return;
+    $('note-title').textContent = n.title || 'This week';
+    $('note-body').innerHTML = String(n.body).split(/\n\s*\n/).map(p=>`<p>${esc(p.trim())}</p>`).join('');
+    $('note-signed').textContent = n.signed ? `${n.signed}${n.updated?', '+new Date(n.updated+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}` : '';
+    $('note').hidden = false;
+    if(/[?&]edit\b/.test(location.search)) $('note-edit').hidden = false;
+  } catch {}
 }
 
 // ─── MODALS / NAV / TOAST ─────────────────────────────────────────────────────
-function openSettings(){
-  document.getElementById('in-store').value = store;
-  document.getElementById('ov-settings').classList.add('open');
-}
-function saveSettings(){
-  store = document.getElementById('in-store').value;
-  localStorage.setItem('wl_store', store);
-  closeOv('ov-settings');
-  toast('Settings saved');
-  loadBrowse(true);
-}
 function openArtistModal(){
   document.getElementById('artist-q').value = '';
   document.getElementById('artist-results').innerHTML = '';
@@ -1740,10 +1674,10 @@ function closeDrawer(){
   document.getElementById('drawer-bg').classList.remove('open');
 }
 
-function gotoTab(tab, el){
+function gotoTab(tab){
   activeTab = tab;
+  closeDrawer();
   document.querySelectorAll('.dnav a, .tabbar a').forEach(a=>a.classList.remove('on'));
-  // Match tab name to nav element
   const navMap = { browse:0, foryou:1, myartists:2, library:3 };
   const idx = navMap[tab];
   document.querySelectorAll('.dnav a')[idx]?.classList.add('on');
@@ -1752,9 +1686,10 @@ function gotoTab(tab, el){
   document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
   document.getElementById('tab-'+tab).classList.add('active');
 
+  if(tab==='browse')    renderBrowse();
   if(tab==='library')   renderLibrary();
-  if(tab==='myartists') renderArtists();
-  if(tab==='foryou' && myArtists.length) buildRecs();
+  if(tab==='myartists'){ renderArtists(); markSeen(); }
+  if(tab==='foryou')    renderForYou();
 }
 
 function toast(msg){
@@ -1773,15 +1708,13 @@ window.onerror = (msg, src, line, col, err) => {
 };
 
 try {
-  const CACHE_VERSION = '12';
+  const CACHE_VERSION = '13';
   if(localStorage.getItem('wl_v') !== CACHE_VERSION){
-    ['wl_mb_cache'].forEach(k=>localStorage.removeItem(k));
+    ['wl_mb_cache','wl_wall'].forEach(k=>localStorage.removeItem(k));   // old wall was auto-saved and went stale
     localStorage.setItem('wl_v', CACHE_VERSION);
-    mbReleasesCache = {};
   }
   setHeroDate();
-  initDatePicker();
-  updateCounts();
+  loadNote();
   loadBrowse();
 } catch(e){
   console.error('Init error:', e);
