@@ -14,7 +14,7 @@
 import { readFile } from 'node:fs/promises';
 
 const { ALERTS_URL, ADMIN_TOKEN, RESEND_API_KEY, FROM_ADDRESS, FOOTER_ADDRESS } = process.env;
-const SITE_URL = process.env.SITE_URL || 'https://kazpro80.github.io/newmusicnow/';
+const SITE_URL = process.env.SITE_URL || 'https://www.kazpicks.com/';
 const DRY = !!process.env.DRY_RUN;
 const MAX_EMAILS = parseInt(process.env.MAX_EMAILS || '90', 10);
 const DAY = 86400000;

@@ -10,10 +10,10 @@ id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 [vars]
 # Where the site lives. The Worker only accepts sign-ups from these origins.
-SITE_URL = "https://kazpro80.github.io/newmusicnow/"
-ALLOWED_ORIGINS = "https://kazpro80.github.io"
-# Until you own a domain this only delivers to your own Resend account email.
-FROM_ADDRESS = "KazPicks <onboarding@resend.dev>"
+SITE_URL = "https://www.kazpicks.com/"
+ALLOWED_ORIGINS = "https://www.kazpicks.com,https://kazpicks.com"
+# Works once kazpicks.com is verified in Resend.
+FROM_ADDRESS = "KazPicks <alerts@kazpicks.com>"
 
 # Secrets (set with `npx wrangler secret put NAME`, never written in this file):
 #   RESEND_API_KEY   from resend.com
