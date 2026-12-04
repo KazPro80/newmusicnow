@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;500;700;900&family=Courier+Prime:wght@400;700&family=Caveat:wght@400;700&family=Permanent+Marker&display=swap" rel="stylesheet">
 <script>
 const CONFIG = {
-  WORKER_URL: 'https://broken-river-2a46.kazpro527.workers.dev',
+  DATA_URL: 'data/releases.json',   // rebuilt weekly by .github/workflows/update-releases.yml
   STORE: 'us',
 };
 </script>
@@ -752,8 +752,8 @@ footer b{color:var(--ink);}
       <div class="lens-list" id="lens-list">
         <div class="lens on" data-lens="all" onclick="setLens('all',this)"><span class="lens-i">◈</span><span class="lens-l">Everything</span><span class="lens-c" id="lc-all">—</span></div>
         <div class="lens" data-lens="charting" onclick="setLens('charting',this)"><span class="lens-i">↑</span><span class="lens-l">Charting</span><span class="lens-c" id="lc-charting">—</span></div>
-        <div class="lens" data-lens="new" onclick="setLens('new',this)"><span class="lens-i">◎</span><span class="lens-l">New Releases</span><span class="lens-c" id="lc-new">—</span></div>
-        <div class="lens" data-lens="community" onclick="setLens('community',this)"><span class="lens-i">⬡</span><span class="lens-l">Community</span><span class="lens-c" id="lc-community">—</span></div>
+        <div class="lens" data-lens="new" onclick="setLens('new',this)"><span class="lens-i">◎</span><span class="lens-l">This Week</span><span class="lens-c" id="lc-new">—</span></div>
+        <div class="lens" data-lens="community" onclick="setLens('community',this)"><span class="lens-i">⬡</span><span class="lens-l">In the Press</span><span class="lens-c" id="lc-community">—</span></div>
         <div class="lens" data-lens="scored" onclick="setLens('scored',this)"><span class="lens-i">★</span><span class="lens-l">Critic Approved</span><span class="lens-c" id="lc-scored">—</span></div>
       </div>
     </div>
@@ -805,7 +805,7 @@ footer b{color:var(--ink);}
           <div class="stamp">Editor's Note</div>
           <div class="label">— from the desk —</div>
           <h3>The week in <em>new music</em>.</h3>
-          <p>Eight sources scanned. Charts, critics, communities, the new release feeds — all merged, deduped, and sorted by what's worth your time. Pinned picks at the top, the full stack below.</p>
+          <p>Every release from the past two weeks, checked against the charts and the critics, and sorted by what's worth your time. Pinned picks at the top, the full stack below.</p>
           <div class="signed">— love, <b>the Kaz</b></div>
         </div>
       </section>
@@ -954,12 +954,8 @@ footer b{color:var(--ink);}
   <div class="modal">
     <button class="m-close" onclick="closeOv('ov-settings')">✕</button>
     <div class="m-title">Configure</div>
-    <div class="m-sub">Most things work out of the box. The Cloudflare Worker is what powers Charting, Reddit, Apple Music, AOTY, Metacritic, and Bandcamp.</div>
+    <div class="m-sub">Release data refreshes automatically every week. Nothing to set up.</div>
 
-    <div class="fg">
-      <div class="fl"><span>Cloudflare Worker URL</span><a href="https://workers.cloudflare.com" target="_blank">Deploy free →</a></div>
-      <input class="fi" id="in-worker" type="text" placeholder="https://your-proxy.workers.dev">
-    </div>
     <div class="fg">
       <div class="fl"><span>Store Region</span></div>
       <select class="fi" id="in-store" style="cursor:pointer">
@@ -992,7 +988,6 @@ footer b{color:var(--ink);}
 
 <script>
 // ─── STATE ────────────────────────────────────────────────────────────────────
-let workerUrl = CONFIG.WORKER_URL || localStorage.getItem('wl_worker') || '';
 let store     = CONFIG.STORE      || localStorage.getItem('wl_store')  || 'us';
 
 let releases = [];
@@ -1029,18 +1024,14 @@ function relDate(iso){
   return `${M[d.getMonth()]} ${d.getDate()}`;
 }
 
-// ─── WORKER FETCH ─────────────────────────────────────────────────────────────
-async function workerFetch(source){
-  if(!workerUrl) return [];
-  try{
-    const r = await fetch(`${workerUrl.replace(/\/+$/,'')}/${source}`,{cache:'no-store'});
-    if(!r.ok) return [];
-    const d = await r.json();
-    return (d.releases||[]).map(rel=>{
-      if(rel.dateRaw && (!rel.date || rel.date===rel.dateRaw)){ rel.date=relDate(rel.dateRaw); }
-      return rel;
-    });
-  } catch(e){ console.warn(`Worker [${source}]:`,e); return []; }
+// ─── DATA FILE ────────────────────────────────────────────────────────────────
+// data/releases.json is built by scripts/build-data.mjs (already merged + ranked).
+async function loadData(){
+  const r = await fetch(CONFIG.DATA_URL + '?t=' + Math.floor(Date.now()/600000), {cache:'no-store'});
+  if(!r.ok) throw new Error(`Couldn't load ${CONFIG.DATA_URL} (HTTP ${r.status})`);
+  const d = await r.json();
+  d.releases.forEach(rel=>{ rel.date = rel.dateRaw ? relDate(rel.dateRaw) : ''; });
+  return d;
 }
 
 // ─── DEDUP / MERGE ────────────────────────────────────────────────────────────
@@ -1095,6 +1086,10 @@ function reasonFor(rel){
   const followedNames = myArtists.map(a => (a.name||'').toLowerCase());
   if(followedNames.includes((rel.artist||'').toLowerCase())){
     return { text: `By ${rel.artist} (followed)`, kind: 'followed' };
+  }
+  if(rel.press && rel.press.length){
+    const names = rel.press.map(p=>p.outlet).join(', ');
+    return { text: rel.rank ? `Charting (#${rel.rank}) and covered by ${names}` : `Covered by ${names}`, kind: 'critic' };
   }
   if(rel.rank && rel.rank <= 10) return { text: `#${rel.rank} on the charts`, kind: 'charting' };
   if(rel.score && rel.score >= 85) return { text: `Critically acclaimed (${rel.score}${rel.reviews?`, ${rel.reviews} reviews`:''})`, kind: 'critic' };
@@ -1242,31 +1237,24 @@ async function loadBrowse(force=false){
   setHeroDate();
 
   try{
-    const [rdR,ocR,amR,dzR,aotyR,mcR,almR,bcR] = await Promise.all([
-      workerFetch('reddit'),
-      workerFetch('officialcharts'),
-      workerFetch('applemusic'),
-      workerFetch('deezer'),
-      workerFetch('aoty'),
-      workerFetch('metacritic'),
-      workerFetch('allmusic'),
-      workerFetch('bandcamp'),
-    ]);
-
-    releases = mergeAll(rdR,ocR,amR,dzR,aotyR,mcR,almR);
-    editorial = [...bcR, ...almR];
+    const data = await loadData();
+    releases = data.releases;
+    editorial = [];
 
     updateCounts();
     buildGenreSidebar();
     renderBrowse();
 
-    const now = new Date();
-    const updated = `refreshed ${now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`;
-    document.getElementById('hero-updated').textContent = updated;
-    const total = rdR.length+ocR.length+amR.length+dzR.length+aotyR.length+mcR.length+almR.length;
-    document.getElementById('hero-source-count').textContent = `${total} from 7 sources`;
+    const gen = new Date(data.generated);
+    document.getElementById('hero-updated').textContent =
+      `updated ${gen.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;
+    const srcs = Object.entries(data.sources||{});
+    const okN = srcs.filter(([,v])=>v.ok).length;
+    const bad = srcs.filter(([,v])=>!v.ok).map(([k])=>k);
+    document.getElementById('hero-source-count').textContent = `${okN} of ${srcs.length} sources live`;
     document.getElementById('issue-count').textContent = `${releases.length} records`;
-    showStatus(`<b>${releases.length}</b> records · ${total>releases.length?`${total-releases.length} duplicates merged · `:''}sorted by signal`);
+    showStatus(`<b>${releases.length}</b> records of ${data.total} this fortnight · ranked by charts + press`
+      + (bad.length ? ` · <span style="color:var(--terra)">down: ${bad.join(', ')}</span>` : ''));
   } catch(e){
     showStatus(`<span style="color:var(--terra)">Error loading: ${e.message}</span>`);
   }
@@ -1285,10 +1273,10 @@ function applyFilters(list){
   const q = (searchQ||'').toLowerCase().trim();
   return list.filter(r=>{
     if(typeF !== 'all' && r.type !== typeF) return false;
-    if(lensF === 'charting' && r.source !== 'oc') return false;
-    if(lensF === 'new' && r.source !== 'dz' && r.source !== 'am') return false;
-    if(lensF === 'community' && r.source !== 'rd') return false;
-    if(lensF === 'scored' && (!r.score || r.score < 1)) return false;
+    if(lensF === 'charting' && !r.rank) return false;
+    if(lensF === 'new' && !r.isNew) return false;
+    if(lensF === 'community' && !(r.press&&r.press.length)) return false;
+    if(lensF === 'scored' && !((r.press&&r.press.length>=2) || (r.rank && r.press&&r.press.length))) return false;
     if(genreF !== 'all' && r.genre !== genreF) return false;
     if(lensF !== 'charting' && lensF !== 'community'){
       if(dateFrom && r.dateRaw && r.dateRaw < dateFrom) return false;
@@ -1380,10 +1368,10 @@ function showStatus(html){ document.getElementById('status-bar').innerHTML = htm
 // ─── COUNTS / LENS ────────────────────────────────────────────────────────────
 function lensCount(lens){
   if(lens==='all')       return releases.length;
-  if(lens==='charting')  return releases.filter(r=>r.source==='oc').length;
-  if(lens==='new')       return releases.filter(r=>r.source==='dz' || r.source==='am').length;
-  if(lens==='community') return releases.filter(r=>r.source==='rd').length;
-  if(lens==='scored')    return releases.filter(r=>r.score && r.score > 0).length;
+  if(lens==='charting')  return releases.filter(r=>r.rank).length;
+  if(lens==='new')       return releases.filter(r=>r.isNew).length;
+  if(lens==='community') return releases.filter(r=>r.press&&r.press.length).length;
+  if(lens==='scored')    return releases.filter(r=>(r.press&&r.press.length>=2)||(r.rank&&r.press&&r.press.length)).length;
   return 0;
 }
 function updateCounts(){
@@ -1455,10 +1443,10 @@ function resetFilters(){
 function buildGenreSidebar(){
   const base = releases.filter(r=>{
     if(typeF !== 'all' && r.type !== typeF) return false;
-    if(lensF === 'charting' && r.source !== 'oc') return false;
-    if(lensF === 'new' && r.source !== 'dz' && r.source !== 'am') return false;
-    if(lensF === 'community' && r.source !== 'rd') return false;
-    if(lensF === 'scored' && (!r.score || r.score < 1)) return false;
+    if(lensF === 'charting' && !r.rank) return false;
+    if(lensF === 'new' && !r.isNew) return false;
+    if(lensF === 'community' && !(r.press&&r.press.length)) return false;
+    if(lensF === 'scored' && !((r.press&&r.press.length>=2) || (r.rank && r.press&&r.press.length))) return false;
     if(dateFrom && r.dateRaw && r.dateRaw < dateFrom) return false;
     if(dateTo   && r.dateRaw && r.dateRaw > dateTo)   return false;
     return r.genre;
@@ -1724,14 +1712,11 @@ async function mbSimilarArtists(mbid){
 
 // ─── MODALS / NAV / TOAST ─────────────────────────────────────────────────────
 function openSettings(){
-  document.getElementById('in-worker').value = workerUrl;
   document.getElementById('in-store').value = store;
   document.getElementById('ov-settings').classList.add('open');
 }
 function saveSettings(){
-  workerUrl = document.getElementById('in-worker').value.trim().replace(/\/+$/,'');
   store = document.getElementById('in-store').value;
-  localStorage.setItem('wl_worker', workerUrl);
   localStorage.setItem('wl_store', store);
   closeOv('ov-settings');
   toast('Settings saved');
