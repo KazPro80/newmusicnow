@@ -1102,6 +1102,7 @@ function reasonFor(rel){
     return { text: rel.rank ? `#${rel.rank} on the charts, and covered by ${names}` : `Covered by ${names}`, kind:'press' };
   }
   if(rel.rank) return { text:`#${rel.rank} on the charts`, kind:'charting' };
+  if(rel.fans>=1000) return { text:`${rel.fans>=10000 ? Math.round(rel.fans/1000)+'k' : (rel.fans/1000).toFixed(1).replace(/\.0$/,'')+'k'} listeners on ListenBrainz`, kind:'fans' };
   if(rel.reissue) return { text:'Reissue or special edition', kind:'reissue' };
   return null;
 }
@@ -1111,6 +1112,7 @@ function srcLabelFor(rel){
     followed:{ label:'Following', cls:'followed' },
     press:   { label:'Press',     cls:'crit' },
     charting:{ label:'Charting',  cls:'charting' },
+    fans:    { label:'Popular',   cls:'com' },
     reissue: { label:'Reissue',   cls:'new' },
   };
   return r ? map[r.kind] : { label: rel.isNew ? 'New' : 'Recent', cls:'new' };
@@ -1249,6 +1251,7 @@ const LENSES = [
   ['charting', 'On the charts',             r=>!!r.rank],
   ['press',    'In the press',              r=>hasPress(r)],
   ['both',     'Charting and in the press', r=>!!r.rank && hasPress(r)],
+  ['fans',     'Big followings',            r=>r.fans>=2000],
   ['following','From artists you follow',   r=>isFollowed(r)],
 ];
 const TYPES = [['all','All'],['Album','Albums'],['EP','EPs'],['Single','Singles'],['Reissue','Reissues']];
@@ -1396,7 +1399,7 @@ function renderBrowse(){
   if(showWall){
     const pins = loadWall().map(id=>findRelease(id)).filter(Boolean);
     const pinIds = new Set(pins.map(r=>r.id));
-    const auto = filtered.filter(r=>!pinIds.has(r.id) && r.type!=='Single' && !r.reissue && r.img && (r.rank||hasPress(r))).slice(0, 3-pins.length);
+    const auto = filtered.filter(r=>!pinIds.has(r.id) && r.type!=='Single' && !r.reissue && r.img && (r.rank||hasPress(r)||r.fans>=3000)).slice(0, 3-pins.length);
     wall = [...pins.map(r=>[r,true]), ...auto.map(r=>[r,false])].slice(0,3);
     saveWall(pins.map(r=>r.id));   // drop pins that have aged out of the data
   }
@@ -1404,7 +1407,7 @@ function renderBrowse(){
     wallSec.style.display = 'block';
     $('wall').innerHTML = wall.map(([r,p])=>wallCard(r,p)).join('');
     const np = wall.filter(([,p])=>p).length;
-    $('wall-count').textContent = np ? `${np} pinned by you` : 'Highest charting or most covered';
+    $('wall-count').textContent = np ? `${np} pinned by you` : 'Charting, covered by critics, or with a big following';
   } else wallSec.style.display = 'none';
 
   const wallIds = new Set(wall.map(([r])=>r.id));

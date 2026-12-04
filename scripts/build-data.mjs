@@ -33,7 +33,7 @@ const status = {};
 async function source(name, fn) {
   try {
     const out = await fn();
-    status[name] = { ok: true, count: Array.isArray(out) ? out.length : undefined };
+    status[name] = { ok: true, count: Array.isArray(out) ? out.length : out instanceof Map ? out.size : undefined };
     return out;
   } catch (e) {
     status[name] = { ok: false, error: e.message };
@@ -73,8 +73,8 @@ const bucket = tag => {
   for (const [name, re] of BUCKETS) if (re.test(t)) return name;
   return null;
 };
-// Deluxe editions, anniversary reissues and live archive drops chart high but aren't "new".
-const REISSUE = /\b(deluxe|anniversary|remaster(ed)?|reissue|expanded|collector'?s|special edition|bonus (tracks|edition)|live (at|from|in)|the \d{4} sessions?)\b|\(\d{4} (remix|mix)\)|tour \d{4}/i;
+// Deluxe editions and anniversary reissues chart high but aren't "new". (Live albums are new, so they're not here.)
+const REISSUE = /\b(deluxe|anniversary|remaster(ed)?|reissue|expanded|collector'?s|special edition|bonus (tracks|edition)|the \d{4} sessions?)\b|\(\d{4} (remix|mix)\)|tour \d{4}/i;
 const isJunk = r => JUNK_TITLE.test(r.title) || JUNK_ARTIST.test(r.artist.trim());
 
 // ── 1. ListenBrainz: the spine ───────────────────────────────────────────────
@@ -107,6 +107,22 @@ async function fetchFresh() {
       press: [],
       rank: null,
     });
+  }
+  return out;
+}
+
+// ── 1b. Listener base ────────────────────────────────────────────────────────
+// Charts and press miss artists with a loyal following but no radio hits. ListenBrainz
+// can say how many people listen to an artist, in batches of 1,000 (about 1 second each).
+async function fetchPopularity(ids) {
+  const out = new Map();
+  for (let i = 0; i < ids.length; i += 1000) {
+    const r = await fetch('https://api.listenbrainz.org/1/popularity/artist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA },
+      body: JSON.stringify({ artist_mbids: ids.slice(i, i + 1000) }), signal: AbortSignal.timeout(60000),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    for (const x of await r.json()) if (x.total_user_count) out.set(x.artist_mbid, x.total_user_count);
   }
   return out;
 }
@@ -198,6 +214,9 @@ const [fresh, apple, deezer, ...feeds] = await Promise.all([
 ]);
 const articles = feeds.flat();
 
+const popularity = await source('popularity', () => fetchPopularity([...new Set(fresh.map(r => r.artistIds?.[0]).filter(Boolean))]));
+for (const r of fresh) r.fans = (popularity instanceof Map ? popularity.get(r.artistIds?.[0]) : 0) || 0;
+
 if (!fresh.length) {
   console.error('ListenBrainz returned nothing, refusing to overwrite data.');
   process.exit(1);
@@ -264,7 +283,7 @@ for (const r of byKey.values()) {
     (r.rank ? Math.max(0, 110 - r.rank) : 0) +
     outlets * 45 +
     (r.rank && outlets ? 30 : 0) +
-    Math.min(40, Math.log10(1 + r.listens) * 12) +
+    Math.min(60, Math.log10(1 + (r.fans || 0)) * 15) +     // 4,500 listeners is about +55; 50 is about +25
     (r.img ? 5 : 0) + (r.type === 'Album' ? 4 : r.type === 'EP' ? 2 : 0) + (r.isNew ? 10 : 0) - (r.reissue ? 45 : 0));
   // Keep: albums/EPs always; singles only if they chart or draw press.
   if (r.type === 'Single' && !r.rank && !outlets) continue;
