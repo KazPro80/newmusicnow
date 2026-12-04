@@ -773,6 +773,48 @@ footer b{color:var(--ink);}
 .alerts-msg.err{color:var(--terra);} .alerts-msg.ok{color:var(--teal);}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
 
+/* Filters button: phones only */
+.filters-btn{display:none;}
+.drawer-done{position:sticky;bottom:-30px;margin:18px -20px -30px;padding:14px 20px;background:var(--paper);border-top:1px solid var(--rule);}
+
+/* ── phone refinements: music first, one row per release ───────────── */
+@media (max-width:820px){
+  .hamb{display:none;}
+  .masthead{padding:10px 14px;gap:10px;}
+  .hero{gap:16px;margin-bottom:20px;}
+  .hero-l h1{font-size:34px;margin-bottom:6px;}
+  .hero-l .lede{font-size:15px;margin-bottom:8px;}
+  .hero-l .meta{font-size:10px;gap:10px;}
+  .hero-r{padding:16px 16px 14px;margin-top:8px;transform:none;box-shadow:3px 4px 0 rgba(32,24,15,0.45);}
+  .hero-r::before{display:none;}
+  .hero-r h3{font-size:24px;padding-right:76px;margin-bottom:4px;}
+  .hero-r #note-body p{font-size:18px;margin-bottom:6px;}
+  .hero-r .signed{margin-top:6px;font-size:16px;}
+
+  .toolbar{gap:8px;margin-bottom:16px;}
+  .toolbar .search{flex:1 1 100%;}
+  .filters-btn{display:inline-flex;align-items:center;padding:10px 16px;}
+  .toolbar .sort{flex:1;min-width:0;}
+  .toolbar > .tool-btn[onclick^="loadBrowse"]{display:none;}
+  .sec-h{margin-bottom:12px;}
+  .sec-h .ttl{font-size:24px;}
+
+  .wall .pick-card:nth-child(3){display:grid;}        /* was display:block, which broke the third card */
+  .wall{gap:10px;margin-bottom:12px;}
+
+  .row-item{grid-template-columns:76px 1fr;gap:12px;padding:14px 2px;}
+  .row-sleeve{width:76px;height:76px;}
+  .pin-btn{display:none;}
+  .row-side{grid-column:2;margin-top:0;justify-content:flex-start;}
+  .row-side > div:first-child:empty{display:none;}
+  .row-actions{gap:6px;}
+  .row-actions .act{width:34px;height:34px;}
+  .row-title{font-size:17px;line-height:1.2;}
+  .active-bar{margin:0 0 14px;padding:8px 10px;}
+  .ab-reset{margin-left:0;}
+  .alerts-box{padding:18px 16px;}
+}
+
 /* Hide all tabs except active */
 .tab-page{display:none;}
 .tab-page.active{display:block;}
@@ -841,7 +883,7 @@ footer b{color:var(--ink);}
       <section class="hero">
         <div class="hero-l">
           <h1>New this week</h1>
-          <p class="lede" id="hero-lede">The last two weeks of releases by default, with the ones charting or getting reviewed first. Use Released in the sidebar to go back as far as 90 days.</p>
+          <p class="lede" id="hero-lede">Albums and EPs from the last two weeks. The ones people are playing or critics are writing about come first.</p>
           <div class="meta">
             <span id="hero-date"></span>
             <span id="hero-updated"></span>
@@ -863,6 +905,7 @@ footer b{color:var(--ink);}
           <span class="search-i">⌕</span>
           <input id="browse-q" placeholder="Search releases, artists, genres…" oninput="onSearch(this.value)" autocomplete="off">
         </div>
+        <button class="tool-btn filters-btn" id="filters-btn" onclick="openDrawer()">Filters<span id="filters-n"></span></button>
         <select class="sort" id="sort-sel" onchange="shown=PAGE;renderBrowse()" aria-label="Sort">
           <option value="buzz">Top ranked</option>
           <option value="release">Newest first</option>
@@ -895,7 +938,7 @@ footer b{color:var(--ink);}
       <div class="more-row" id="more-row" hidden><button class="tool-btn" onclick="showMore()">Show more</button></div>
 
       <footer>
-        <div>KazPicks. Releases come from ListenBrainz, Apple Music and Deezer charts, and critics' RSS feeds.</div>
+        <div>Data from ListenBrainz, Apple Music, Deezer, and critics' RSS feeds.</div>
         <div id="vol-meta"></div>
       </footer>
     </div>
@@ -904,7 +947,7 @@ footer b{color:var(--ink);}
     <div id="tab-foryou" class="tab-page">
       <div class="sec-h">
         <div class="ttl">For you</div>
-        <div class="count">Built from the genres you pick and the artists you follow</div>
+        <div class="count">Based on your genres and the artists you follow</div>
       </div>
       <div class="fy-pick">
         <div class="sb-h">Your genres</div>
@@ -925,7 +968,7 @@ footer b{color:var(--ink);}
         <div class="list" id="artist-rel-grid"></div>
       </div>
       <div id="artists-body"></div>
-      <p class="fy-note" style="margin-top:20px">New releases by these artists are flagged when you open the site. They show up here, on the Artists tab badge, and in a banner on Browse. Want them in your inbox too? Use the box below.</p>
+      <p class="fy-note" style="margin-top:20px">When someone you follow has a new record, a banner shows up on Browse and a number appears on the Artists tab.</p>
       <div class="alerts-box" id="alerts-box"></div>
     </div>
 
@@ -986,7 +1029,7 @@ footer b{color:var(--ink);}
   <div class="modal">
     <button class="m-close" onclick="closeOv('ov-artists')">✕</button>
     <div class="m-title">Follow an artist</div>
-    <div class="m-sub">Search by name. Their recent releases show up on the Artists tab, and new ones are flagged here. You can also tap Follow on any release.</div>
+    <div class="m-sub">Type a name. You can also tap Follow on any release.</div>
     <div class="fg" style="margin-bottom:8px">
       <input class="fi" id="artist-q" placeholder="Search artists…" oninput="debouncedArtistSearch(this.value)" autocomplete="off">
     </div>
@@ -1297,14 +1340,15 @@ function filterPanelHTML(){
   if(view.genre!=='all' && !map[view.genre]) genres.push([view.genre,0]);
   const known = P.filter(r=>r.genre).length;
   h += `<div class="sb-h">Genre</div><div class="opt-list">` + genres.map(([g,n])=>opt('genre',g,g,n,view.genre===g)).join('') + `</div>`;
-  h += `<div class="fnote">Only ${known} of ${P.length} releases have a genre so far. The rest show up under Everything.</div>`;
+  h += `<div class="fnote">Only ${known} of ${P.length} releases have a genre. The rest are under Everything.</div>`;
   return h;
 }
 
 function renderFilters(){
   const html = filterPanelHTML();
   $('filters-desktop').innerHTML = html;
-  $('filters-mobile').innerHTML = html;
+  const n = pool().filter(r=>passes(r)).length;
+  $('filters-mobile').innerHTML = html + `<div class="drawer-done"><button class="reset-btn" style="margin:0" onclick="closeDrawer()">Show ${n} ${n===1?'release':'releases'}</button></div>`;
 }
 
 function renderActiveBar(){
@@ -1315,6 +1359,7 @@ function renderActiveBar(){
   if(view.days!==DEFAULT_VIEW.days) chips.push(['days', labelOf(DAYS,view.days)]);
   if(view.genre!=='all') chips.push(['genre', view.genre]);
   if(view.q)             chips.push(['q', `"${view.q}"`]);
+  $('filters-n').textContent = chips.length ? ` (${chips.length})` : '';
   if(!chips.length){ el.style.display='none'; el.innerHTML=''; return; }
   const P = pool();
   const n = P.filter(r=>passes(r)).length;
@@ -1333,7 +1378,6 @@ function refresh(){
 
 function setFilter(k, v){
   view[k] = (k==='genre' && view.genre===v) ? 'all' : v;
-  closeDrawer();
   if(activeTab!=='browse') gotoTab('browse');
   refresh();
 }
@@ -1386,7 +1430,7 @@ function renderBrowse(){
     $('stacks-count').textContent = '';
     listEl.innerHTML = `<div class="empty">
       <div class="e-title">Nothing matches</div>
-      <div class="e-sub">${isDefault() ? 'No releases loaded yet.' : 'That combination of filters leaves nothing. Take one off, or start over.'}</div>
+      <div class="e-sub">${isDefault() ? 'No releases loaded yet.' : 'Those filters cancel each other out. Remove one, or start over.'}</div>
       <button class="tool-btn solid" style="margin-top:8px" onclick="resetFilters()">Show everything</button>
     </div>`;
     return;
@@ -1407,7 +1451,7 @@ function renderBrowse(){
     wallSec.style.display = 'block';
     $('wall').innerHTML = wall.map(([r,p])=>wallCard(r,p)).join('');
     const np = wall.filter(([,p])=>p).length;
-    $('wall-count').textContent = np ? `${np} pinned by you` : 'Charting, covered by critics, or with a big following';
+    $('wall-count').textContent = np ? `${np} pinned by you` : 'Charting, reviewed, or with a big following';
   } else wallSec.style.display = 'none';
 
   const wallIds = new Set(wall.map(([r])=>r.id));
@@ -1556,7 +1600,7 @@ function renderArtists(){
   if(!myArtists.length){
     el.innerHTML = `<div class="empty">
       <div class="e-title">You aren't following anyone yet</div>
-      <div class="e-sub">Tap Follow next to any artist on the Browse page, or search for one by name.</div>
+      <div class="e-sub">Tap Follow next to an artist on Browse, or search by name.</div>
       <button class="tool-btn solid" style="margin-top:12px" onclick="openArtistModal()">Follow an artist</button>
     </div>`;
     $('artist-rel-sec').style.display = 'none';
@@ -1707,11 +1751,11 @@ function renderForYou(){
   myArtists.forEach(a=>{ if(a.genre && !fromArtists[a.genre]) fromArtists[a.genre] = a.name; });
   const wanted = new Set([...interests, ...Object.keys(fromArtists)]);
   const known = pool().filter(r=>r.genre).length;
-  $('fy-note').textContent = `Genre is only known for ${known} of ${pool().length} releases, so this list is shorter than the full week. Releases by artists you follow are on the Artists tab.`;
+  $('fy-note').textContent = `Only ${known} of ${pool().length} releases have a genre, so this list runs short.`;
 
   const el = $('recs-body');
   if(!wanted.size){
-    el.innerHTML = `<div class="empty"><div class="e-title">Pick a few genres</div><div class="e-sub">Tick the genres above. Following artists also adds their genres here.</div></div>`;
+    el.innerHTML = `<div class="empty"><div class="e-title">Pick a few genres</div><div class="e-sub">Tick a few genres above. The genres of artists you follow count too.</div></div>`;
     return;
   }
   const picks = sortReleases(pool().filter(r=>r.genre && wanted.has(r.genre) && !isFollowed(r) && !r.reissue && daysAgo(r)<=14))
@@ -1719,7 +1763,7 @@ function renderForYou(){
     .map(r => ({ ...r, blurb: interests.includes(r.genre) ? `Because you picked ${r.genre}` : `Because you follow ${fromArtists[r.genre]} (${r.genre})` }));
   el.innerHTML = picks.length
     ? `<div class="list">${picks.map(rowCard).join('')}</div>`
-    : `<div class="empty"><div class="e-title">Nothing yet for those genres</div><div class="e-sub">Try adding another genre, or check back after the next update.</div></div>`;
+    : `<div class="empty"><div class="e-title">Nothing yet for those genres</div><div class="e-sub">Try another genre, or check back tomorrow.</div></div>`;
 }
 
 // ─── EMAIL ALERTS ────────────────────────────────────────────────────────────
@@ -1732,16 +1776,16 @@ function renderAlertsBox(){
   if(el.dataset.key === key) return;          // don't wipe what someone is typing
   el.dataset.key = key;
   if(!CONFIG.ALERTS_URL){
-    el.innerHTML = `<h3>Email alerts</h3><p style="margin:0">Coming soon: an email when artists you follow release something.</p>`;
+    el.innerHTML = `<h3>Email alerts</h3><p style="margin:0">Coming soon: an email when someone you follow has a new record.</p>`;
     return;
   }
   if(!myArtists.length){
-    el.innerHTML = `<h3>Email alerts</h3><p style="margin:0">Follow at least one artist, then enter your email here.</p>`;
+    el.innerHTML = `<h3>Email alerts</h3><p style="margin:0">Follow an artist first, then add your email.</p>`;
     return;
   }
   const who = myArtists.length===1 ? `${esc(myArtists[0].name)} releases` : `the ${myArtists.length} artists you follow release`;
   el.innerHTML = `<h3>Get these by email</h3>
-    <p>We'll email you when ${who} something new. You confirm once from your inbox.</p>
+    <p>Get an email when ${who} something new.</p>
     <form id="alerts-form" onsubmit="return submitAlerts(event)">
       <div class="row">
         <input type="email" id="alerts-email" required placeholder="you@example.com" value="${esc(saved)}" autocomplete="email" aria-label="Email address">
@@ -1751,7 +1795,7 @@ function renderAlertsBox(){
       <button class="tool-btn solid" id="alerts-btn" type="submit">${saved?'Send my current list':'Email me'}</button>
       <div class="alerts-msg" id="alerts-msg" role="status"></div>
     </form>
-    <p class="small">We keep your email and the artists you follow, only to send these alerts. We don't sell or share them. Every email has an unsubscribe link. If you follow someone new, submit again and confirm the new email.</p>`;
+    <p class="small">We keep your email and your artist list to send these alerts, and nothing else. Every email has an unsubscribe link. If you follow someone new, submit again and confirm.</p>`;
 }
 async function submitAlerts(e){
   e.preventDefault();
