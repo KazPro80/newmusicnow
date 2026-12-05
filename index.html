@@ -686,6 +686,19 @@ footer b{color:var(--ink);}
 .fi::placeholder{color:var(--ink-faint);}
 .fh{font-family:'Roboto Slab',serif;font-size:12px;color:var(--ink-soft);margin-top:5px;line-height:1.4;}
 .results-box{max-height:280px;overflow-y:auto;}
+.link-btn{background:none;border:none;padding:0;margin-top:14px;font-family:'Roboto Slab',serif;font-size:13px;color:var(--terra);text-decoration:underline;cursor:pointer;text-align:left;}
+.imp-opt{display:block;width:100%;text-align:left;padding:14px 16px;margin-top:10px;border:1px solid var(--rule);border-radius:10px;background:var(--paper-2);cursor:pointer;font-family:'Roboto Slab',serif;color:var(--ink);}
+.imp-opt b{display:block;font-size:15px;margin-bottom:2px;}
+.imp-opt span{font-size:12.5px;color:var(--ink-soft);line-height:1.4;}
+.imp-opt:hover{border-color:var(--ink);}
+.imp-list{max-height:300px;overflow-y:auto;border:1px solid var(--rule);border-radius:8px;margin:10px 0;}
+.imp-row{display:flex;gap:10px;align-items:center;padding:8px 12px;font-family:'Roboto Slab',serif;font-size:14px;border-bottom:1px solid var(--rule-soft);cursor:pointer;}
+.imp-row input{width:18px;height:18px;accent-color:var(--terra);flex-shrink:0;}
+.imp-row small{margin-left:auto;font-family:'Courier Prime',monospace;font-size:10px;color:var(--ink-faint);text-transform:uppercase;}
+.imp-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-family:'Courier Prime',monospace;font-size:11px;color:var(--ink-soft);}
+.imp-msg{font-family:'Roboto Slab',serif;font-size:13px;color:var(--ink-soft);margin-top:10px;line-height:1.45;}
+.imp-msg.err{color:var(--terra);}
+.imp-text{width:100%;min-height:150px;margin-top:10px;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:#fff;font-family:'Roboto Slab',serif;font-size:14px;color:var(--ink);resize:vertical;}
 .sr-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:4px;cursor:default;transition:background 0.1s;}
 .sr-item:hover{background:var(--paper-2);}
 .sr-av{width:38px;height:38px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Roboto Slab',serif;font-weight:900;color:rgba(255,255,255,0.4);font-size:14px;flex-shrink:0;}
@@ -956,6 +969,7 @@ footer b{color:var(--ink);}
 
   <div class="hdr-tools">
     <button class="tool-btn" onclick="openArtistModal()">Follow an artist</button>
+    <button class="tool-btn" onclick="openImport()">Import</button>
     <button class="tool-btn solid" onclick="gotoTab('library')">Library (<span id="lib-count">0</span>)</button>
   </div>
 </header>
@@ -1126,6 +1140,16 @@ footer b{color:var(--ink);}
       <input class="fi" id="artist-q" placeholder="Search artists…" oninput="debouncedArtistSearch(this.value)" autocomplete="off">
     </div>
     <div class="results-box" id="artist-results"></div>
+    <button class="link-btn" onclick="closeOv('ov-artists');openImport()">Have a lot? Import from Apple Music or paste a list</button>
+  </div>
+</div>
+
+<!-- Import modal -->
+<div class="overlay" id="ov-import" onclick="bgClose(event,'ov-import')">
+  <div class="modal" style="width:520px">
+    <button class="m-close" onclick="closeOv('ov-import')">✕</button>
+    <div class="m-title">Import your artists</div>
+    <div id="imp-body"></div>
   </div>
 </div>
 
@@ -1694,6 +1718,7 @@ function renderArtists(){
       <div class="e-title">You aren't following anyone yet</div>
       <div class="e-sub">Tap Follow next to an artist on Browse, or search by name.</div>
       <button class="tool-btn solid" style="margin-top:12px" onclick="openArtistModal()">Follow an artist</button>
+      <button class="tool-btn" style="margin-top:12px" onclick="openImport()">Import your artists</button>
     </div>`;
     $('artist-rel-sec').style.display = 'none';
     return;
@@ -1769,11 +1794,24 @@ async function artistReleases(a){
 }
 // Pull each followed artist's own recent records, so alerts and the Artists tab don't
 // depend on them being in the main list.
+let extraTimer = null;
 async function refreshExtra(){
   const all = [];
+  let budget = 8, skipped = 0;   // Apple allows about 20 lookups a minute; a big import fills in over a few minutes
   for(const a of myArtists){
+    const c = a.appleId && artistCache[a.appleId];
+    const cached = c && Date.now()-c.ts < 12*36e5;
+    if(!cached){
+      if(!a.appleId && a.tried && Date.now()-a.tried < 7*864e5) continue;   // no match last time
+      if(budget<=0){ skipped++; continue; }
+      budget -= a.appleId ? 1 : 2;
+    }
     try{ all.push(...await artistReleases(a)); } catch {}
+    if(!a.appleId && !cached){ a.tried = Date.now(); }
   }
+  localStorage.setItem('wl_artists', JSON.stringify(myArtists));
+  clearTimeout(extraTimer);
+  if(skipped) extraTimer = setTimeout(refreshExtra, 50000);
   extra = all;
   updateCounts(); renderAlert(); renderFilters(); renderActiveBar();
   if(activeTab==='myartists') renderArtists();
@@ -1909,6 +1947,103 @@ async function submitAlerts(e){
     msg.textContent = err instanceof TypeError ? "Couldn't reach the alerts service. Check your connection and try again." : err.message;
   } finally { btn.disabled = false; }
   return false;
+}
+
+// ─── IMPORT ARTISTS (Apple Music or a pasted list) ───────────────────────────
+let impList = [];   // [{name, checked}]
+function openImport(){ impStart(); $('ov-import').classList.add('open'); }
+function impStart(){
+  $('imp-body').innerHTML = `<div class="m-sub">Bring in the artists you already listen to, then pick which ones to follow.</div>
+    ${CONFIG.ALERTS_URL ? `<button class="imp-opt" onclick="impApple()"><b>Apple Music</b><span>Sign in with your Apple ID. We read the artists in your library and nothing else.</span></button>` : ''}
+    <button class="imp-opt" onclick="impPaste()"><b>Paste a list</b><span>Works with Spotify or anything else. One artist per line, or separated by commas.</span></button>`;
+}
+function impPaste(){
+  $('imp-body').innerHTML = `<div class="m-sub">One artist per line, or separated by commas.</div>
+    <textarea class="imp-text" id="imp-text" placeholder="Guster&#10;Cory Wong&#10;Big Thief"></textarea>
+    <div class="imp-bar" style="margin-top:12px"><button class="tool-btn solid" onclick="impFromText()">Continue</button><button class="link-btn" style="margin:0" onclick="impStart()">Back</button></div>
+    <div class="imp-msg" id="imp-msg"></div>`;
+  setTimeout(()=>$('imp-text').focus(),50);
+}
+function impFromText(){
+  const names = [...new Set($('imp-text').value.split(/[\n,;]+/).map(x=>x.replace(/^\s*(?:\d+[.)]|[-*•])\s*/,'').trim()).filter(x=>x.length>1 && x.length<=120))].slice(0,500);
+  if(!names.length){ $('imp-msg').className='imp-msg err'; $('imp-msg').textContent='Nothing to import yet. Paste some names first.'; return; }
+  impReview(names);
+}
+function impReview(names){
+  impList = names.filter(n=>!myArtists.some(m=>norm(m.name)===norm(n))).map(n=>({ name:n, checked:true }))
+    .sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
+  const dup = names.length - impList.length;
+  if(!impList.length){
+    $('imp-body').innerHTML = `<div class="imp-msg">${dup?`You already follow all ${dup} of these.`:'No artists to add.'}</div><button class="link-btn" onclick="impStart()">Back</button>`;
+    return;
+  }
+  const hasInRelease = n => releases.some(r=>norm(r.artist)===norm(n));
+  $('imp-body').innerHTML = `<div class="m-sub">${impList.length} artists${dup?` (${dup} already followed)`:''}. Untick any you don't want.</div>
+    <div class="imp-bar"><input class="fi" id="imp-filter" placeholder="Filter…" oninput="impRender()" style="flex:1;min-width:120px;padding:8px 12px"><button class="link-btn" style="margin:0" onclick="impAll(true)">All</button><button class="link-btn" style="margin:0" onclick="impAll(false)">None</button></div>
+    <div class="imp-list" id="imp-list"></div>
+    <div class="imp-bar"><button class="tool-btn solid" id="imp-go" onclick="impFollow()"></button><button class="link-btn" style="margin:0" onclick="impStart()">Start over</button></div>
+    <div class="imp-msg">We look up each artist's recent releases in the background, a few at a time. Big lists fill in over a few minutes.</div>`;
+  window._impHas = hasInRelease;
+  impRender();
+}
+function impRender(){
+  const f = norm(($('imp-filter')||{}).value||'');
+  $('imp-list').innerHTML = impList.map((a,i)=> (!f || norm(a.name).includes(f)) ?
+    `<label class="imp-row"><input type="checkbox" ${a.checked?'checked':''} onchange="impList[${i}].checked=this.checked;impCount()"> ${esc(a.name)}${window._impHas && window._impHas(a.name)?'<small>new release</small>':''}</label>` : '').join('');
+  impCount();
+}
+function impCount(){
+  const n = impList.filter(a=>a.checked).length;
+  $('imp-go').textContent = n ? `Follow ${n} ${n===1?'artist':'artists'}` : 'Pick at least one';
+  $('imp-go').disabled = !n;
+}
+function impAll(v){ impList.forEach(a=>a.checked=v); impRender(); }
+function impFollow(){
+  const picked = impList.filter(a=>a.checked);
+  _fs = null;
+  picked.forEach(a=>{ if(!myArtists.some(m=>norm(m.name)===norm(a.name))) myArtists.push({ name:a.name, mbid:null, genre:null }); });
+  saveArtists();
+  closeOv('ov-import');
+  toast(`Following <b>${picked.length}</b> ${picked.length===1?'artist':'artists'}`);
+  gotoTab('myartists'); renderArtists();
+  refreshExtra().then(markSeen);
+}
+function loadScript(src){
+  return new Promise((ok,fail)=>{ const el=document.createElement('script'); el.src=src; el.async=true; el.onload=ok; el.onerror=()=>fail(new Error('script')); document.head.appendChild(el); });
+}
+async function impApple(){
+  const body = $('imp-body');
+  const say = (t,err) => body.innerHTML = `<div class="imp-msg${err?' err':''}">${t}</div>${err?'<button class="link-btn" onclick="impStart()">Back</button>':''}`;
+  say('<span class="spin"></span> Connecting to Apple Music…');
+  try{
+    if(!window.MusicKit){
+      const ready = new Promise(res=>document.addEventListener('musickitloaded', res, { once:true }));
+      await loadScript('https://js-cdn.music.apple.com/musickit/v3/musickit.js');
+      if(!window.MusicKit) await ready;
+    }
+    const tr = await fetch(CONFIG.ALERTS_URL.replace(/\/+$/,'') + '/apple-token');
+    const td = await tr.json().catch(()=>({}));
+    if(!tr.ok || !td.token) throw new Error(td.error || 'token');
+    await MusicKit.configure({ developerToken: td.token, app: { name:'KazPicks', build:'1.0' } });
+    const music = MusicKit.getInstance();
+    say('Approve access in the Apple window…');
+    await music.authorize();
+    say('<span class="spin"></span> Reading your library…');
+    const names = [];
+    for(let off=0; off<2000; off+=100){
+      const r = await music.api.music('/v1/me/library/artists', { limit:100, offset:off });
+      const rows = (r.data && r.data.data) || [];
+      rows.forEach(x=>{ const n = x.attributes && x.attributes.name; if(n) names.push(n); });
+      if(rows.length < 100) break;
+    }
+    if(!names.length) return say("We signed in but found no artists in your Apple Music library. If you only stream and haven't added music to your library, use Paste a list instead.", true);
+    impReview([...new Set(names)]);
+  } catch(e){
+    const m = String(e && e.message || e);
+    say(/cancel|denied|not authorized|user/i.test(m) && m!=='token'
+      ? "No problem, nothing was imported. You can try again or paste a list."
+      : "Couldn't connect to Apple Music just now. Try again in a minute, or paste a list instead.", true);
+  }
 }
 
 // ─── EDITOR'S NOTE ───────────────────────────────────────────────────────────

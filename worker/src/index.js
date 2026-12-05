@@ -26,6 +26,7 @@ export default {
 
     try {
       if (path === '/health') return json({ ok: true }, 200, cors);
+      if (path === '/apple-token' && request.method === 'GET') return await appleToken(request, env, cors);
       if (path === '/subscribe' && request.method === 'POST') return await subscribe(request, env, cors);
       if (path === '/confirm' && request.method === 'GET') return await confirm(url, env);
       if (path === '/unsubscribe') return await unsubscribe(request, url, env);
@@ -83,7 +84,7 @@ async function rateLimit(env, key, max, ttl = 3600) {
 function cleanArtists(list) {
   if (!Array.isArray(list)) return [];
   const out = [], seen = new Set();
-  for (const a of list.slice(0, 100)) {
+  for (const a of list.slice(0, 500)) {
     const name = typeof a?.name === 'string' ? a.name.trim().slice(0, 120) : '';
     if (!name || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
@@ -120,6 +121,31 @@ function confirmEmail(env, link, artists, frequency) {
 <p><a href="${esc(link)}" style="display:inline-block;background:#b3401e;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-family:Georgia,serif">Confirm my alerts</a></p>
 <p style="font-family:Georgia,serif;font-size:13px;color:#6e5a42">If this wasn't you, ignore this email and nothing will happen.</p>`;
   return { subject: 'Confirm your KazPicks alerts', text, html };
+}
+
+// ── Apple Music developer token ──────────────────────────────────────────────
+// MusicKit needs a short-lived signed token (JWT, ES256). The private key never leaves the Worker.
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64urlText = str => b64url(new TextEncoder().encode(str));
+let appleKey = null;
+async function appleSigningKey(env) {
+  if (appleKey) return appleKey;
+  const pem = String(env.APPLE_PRIVATE_KEY || '').replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  appleKey = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  return appleKey;
+}
+async function appleToken(request, env, cors) {
+  const origin = request.headers.get('Origin');
+  if (!origin || !allowedOrigins(env).includes(origin)) return json({ error: 'Not allowed from this site.' }, 403, cors);
+  if (!env.APPLE_PRIVATE_KEY || !env.APPLE_TEAM_ID || !env.APPLE_KEY_ID) return json({ error: 'Apple Music is not set up yet.' }, 503, cors);
+  const ip = request.headers.get('CF-Connecting-IP') || 'local';
+  if (!(await rateLimit(env, `at:${ip}`, 40))) return json({ error: 'Too many tries. Wait an hour.' }, 429, cors);
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64urlText(JSON.stringify({ alg: 'ES256', kid: env.APPLE_KEY_ID, typ: 'JWT' }));
+  const body = b64urlText(JSON.stringify({ iss: env.APPLE_TEAM_ID, iat: now, exp: now + 3600, origin: allowedOrigins(env) }));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, await appleSigningKey(env), new TextEncoder().encode(`${head}.${body}`));
+  return json({ token: `${head}.${body}.${b64url(sig)}` }, 200, { ...cors, 'Cache-Control': 'no-store' });
 }
 
 // ── routes ───────────────────────────────────────────────────────────────────

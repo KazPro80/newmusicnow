@@ -14,7 +14,11 @@ SITE_URL = "https://www.kazpicks.com/"
 ALLOWED_ORIGINS = "https://www.kazpicks.com,https://kazpicks.com"
 # Works once kazpicks.com is verified in Resend.
 FROM_ADDRESS = "KazPicks <alerts@kazpicks.com>"
+# Apple Music import (the private key is a secret: APPLE_PRIVATE_KEY)
+APPLE_TEAM_ID = "2J2B463993"
+APPLE_KEY_ID = "9ATZ95VAZP"
 
 # Secrets (set with `npx wrangler secret put NAME`, never written in this file):
 #   RESEND_API_KEY   from resend.com
 #   ADMIN_TOKEN      any long random string; the daily GitHub job uses the same one
+#   APPLE_PRIVATE_KEY  contents of the MusicKit .p8 file
