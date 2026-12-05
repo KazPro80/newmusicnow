@@ -786,6 +786,18 @@ footer b{color:var(--ink);}
 .follow-link:hover{border-color:var(--ink);color:var(--ink);}
 .follow-link.on{background:var(--yellow);border-color:var(--yellow-deep);color:var(--ink);}
 .fy-pick{margin-bottom:28px;}
+.vote-row{display:flex;gap:8px;margin-top:10px;}
+.vote-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--rule);border-radius:999px;background:#fff;color:var(--ink-2);font-family:'Courier Prime',monospace;font-size:10px;letter-spacing:0.05em;text-transform:uppercase;cursor:pointer;transition:background .12s,color .12s,transform .12s;}
+.vote-btn svg{width:14px;height:14px;}
+.vote-btn{white-space:nowrap;}
+.vote-btn .short{display:none;}
+@media (max-width:820px){.vote-btn .long{display:none;}.vote-btn .short{display:inline;}.vote-btn{padding:7px 14px;}}
+.vote-btn:hover{border-color:var(--ink);}
+.vote-btn:active{transform:scale(0.95);}
+.vote-btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.votes-box{margin-top:22px;font-family:'Roboto Slab',serif;font-size:13px;color:var(--ink-soft);}
+.votes-box summary{cursor:pointer;font-family:'Courier Prime',monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;}
+.vote-item{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--rule-soft);}
 .fy-note{font-family:'Roboto Slab', serif;font-size:12px;color:var(--ink-soft);line-height:1.5;margin-top:10px;max-width:560px;}
 .tag.on-int{background:var(--yellow);color:var(--ink);border-color:var(--yellow-deep);}
 .hero-r[hidden]{display:none;}
@@ -1061,6 +1073,7 @@ footer b{color:var(--ink);}
         <div class="fy-note" id="fy-note"></div>
       </div>
       <div id="recs-body"></div>
+      <div id="votes-box" class="votes-box"></div>
     </div>
 
     <!-- MY ARTISTS -->
@@ -1350,6 +1363,7 @@ function rowCard(rel){
         <span class="pip ${tc}">${esc(rel.type||'Other')}</span>
         <span>${esc(rel.date||'')}</span>
       </div>
+      ${rel.fy?voteRow(rel.id):''}
     </div>
     <div class="row-side">
       <div></div>
@@ -1869,6 +1883,53 @@ function toggleInterest(g){
   localStorage.setItem('wl_genres', JSON.stringify(interests));
   renderForYou();
 }
+// Thumbs: every vote is kept with the release it was on, and the artist and genre scores are
+// worked out from the votes, so undoing one takes its effect back out.
+let votes = safeJSON('wl_votes', {});   // releaseId -> { v:1|-1, a:artistKey, g:genre, t:title, ar:artist, ts }
+function saveVotes(){
+  const ids = Object.keys(votes);
+  if(ids.length > 500) ids.sort((x,y)=>votes[x].ts-votes[y].ts).slice(0, ids.length-500).forEach(i=>delete votes[i]);
+  try{ localStorage.setItem('wl_votes', JSON.stringify(votes)); } catch {}
+}
+function voteScores(){
+  const a = {}, g = {};
+  Object.values(votes).forEach(x=>{ a[x.a] = (a[x.a]||0)+x.v; if(x.g) g[x.g] = (g[x.g]||0)+x.v; });
+  return { a, g };
+}
+const THUMB_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
+const THUMB_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>';
+function voteRow(id){
+  const v = votes[id] ? votes[id].v : 0;
+  return `<div class="vote-row" data-vote="${esc(id)}">
+    <button class="vote-btn${v===1?' on':''}" onclick="event.stopPropagation();voteRelease('${esc(id)}',1)" aria-label="More like this" aria-pressed="${v===1}">${THUMB_UP}<span class="long">More like this</span><span class="short">More</span></button>
+    <button class="vote-btn${v===-1?' on':''}" onclick="event.stopPropagation();voteRelease('${esc(id)}',-1)" aria-label="Not for me" aria-pressed="${v===-1}">${THUMB_DOWN}<span class="long">Not for me</span><span class="short">Less</span></button>
+  </div>`;
+}
+function voteRelease(id, v){
+  const rel = findRelease(id); if(!rel) return;
+  if(votes[id] && votes[id].v === v){ delete votes[id]; toast('Vote removed'); }
+  else{
+    votes[id] = { v, a: norm(rel.artist), g: rel.genre || null, t: rel.title, ar: rel.artist, ts: Date.now() };
+    toast(v===1 ? `More like <b>${esc(rel.artist)}</b> coming up` : `Fewer picks like <b>${esc(rel.artist)}</b>`);
+  }
+  saveVotes();
+  if(v===-1 || !votes[id]) renderForYou();       // a pass drops the card; thumbs-up leaves the list as it is
+  else{
+    const row = document.querySelector(`[data-vote="${CSS.escape(id)}"]`);
+    if(row) row.outerHTML = voteRow(id);
+    renderVotesList();
+  }
+}
+function removeVote(id){ delete votes[id]; saveVotes(); renderForYou(); }
+function renderVotesList(){
+  const el = $('votes-box'); if(!el) return;
+  const list = Object.entries(votes).sort((x,y)=>y[1].ts-x[1].ts);
+  if(!list.length){ el.innerHTML = ''; return; }
+  const open = el.querySelector('details')?.open ? ' open' : '';
+  el.innerHTML = `<details${open}><summary>Your votes (${list.length})</summary>
+    ${list.map(([id,x])=>`<div class="vote-item"><span><b>${x.v===1?'Liked':'Passed on'}</b> ${esc(x.t)}, ${esc(x.ar)}</span><button class="link-btn" style="margin:0" onclick="removeVote('${esc(id)}')">Undo</button></div>`).join('')}
+  </details>`;
+}
 function renderForYou(){
   const counts = {};
   pool().forEach(r=>{ if(r.genre && !r.reissue) counts[r.genre] = (counts[r.genre]||0)+1; });
@@ -1884,16 +1945,34 @@ function renderForYou(){
   $('fy-note').textContent = `Only ${known} of ${pool().length} releases have a genre, so this list runs short.`;
 
   const el = $('recs-body');
-  if(!wanted.size){
+  const { a: aScore, g: gScore } = voteScores();
+  const liked = Object.values(votes).some(x=>x.v===1);
+  if(!wanted.size && !liked){
     el.innerHTML = `<div class="empty"><div class="e-title">Pick a few genres</div><div class="e-sub">Tick a few genres above. The genres of artists you follow count too.</div></div>`;
-    return;
+    renderVotesList(); return;
   }
-  const picks = sortReleases(pool().filter(r=>r.genre && wanted.has(r.genre) && !isFollowed(r) && !r.reissue && daysAgo(r)<=14))
-    .slice(0, 30)
-    .map(r => ({ ...r, blurb: interests.includes(r.genre) ? `Because you picked ${r.genre}` : `Because you follow ${fromArtists[r.genre]} (${r.genre})` }));
+  const clamp = n => Math.max(-3, Math.min(3, n));
+  const scored = [];
+  pool().forEach(r=>{
+    if(r.reissue || isFollowed(r) || daysAgo(r)>14) return;
+    if(votes[r.id] && votes[r.id].v===-1) return;
+    const a = aScore[norm(r.artist)]||0, g = r.genre ? (gScore[r.genre]||0) : 0;
+    if(a<0 || g<=-3) return;                                   // passed on this artist, or on the genre three times
+    const inGenre = r.genre && wanted.has(r.genre) && g>-2;
+    if(!(inGenre || a>0 || g>=1)) return;
+    const score = (r.buzz||0) + 60*clamp(a) + 20*clamp(g) + (interests.includes(r.genre)?15:0);
+    const blurb = a>0 ? `Because you liked ${r.artist}`
+      : g>=1 ? `Because you liked ${r.genre} picks`
+      : interests.includes(r.genre) ? `Because you picked ${r.genre}`
+      : `Because you follow ${fromArtists[r.genre]} (${r.genre})`;
+    scored.push({ ...r, blurb, fy:true, _s:score });
+  });
+  scored.sort((x,y)=>y._s-x._s);
+  const picks = scored.slice(0,30);
   el.innerHTML = picks.length
     ? `<div class="list">${picks.map(rowCard).join('')}</div>`
     : `<div class="empty"><div class="e-title">Nothing yet for those genres</div><div class="e-sub">Try another genre, or check back tomorrow.</div></div>`;
+  renderVotesList();
 }
 
 // ─── EMAIL ALERTS ────────────────────────────────────────────────────────────
